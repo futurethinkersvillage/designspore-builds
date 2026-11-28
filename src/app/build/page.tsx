@@ -35,8 +35,8 @@ const STEPS = [
   { n: "1", title: "Sign up", body: "Free. Takes about thirty seconds." },
   {
     n: "2",
-    title: "Get the launcher",
-    body: "A small app downloads the map and keeps it current as we update the site.",
+    title: "Paste one line into Claude",
+    body: "Claude's Wells Gray skill installs the tools, downloads the map and walks you through. No Unreal experience needed.",
   },
   {
     n: "3",
@@ -46,7 +46,7 @@ const STEPS = [
   {
     n: "4",
     title: "Submit your idea",
-    body: "Export it as one file and upload it. No Unreal? A sketch entry lets you draw on the web map and add images.",
+    body: "Claude packages your idea and uploads it to your account, ready for review.",
     soon: true,
   },
 ];
@@ -61,10 +61,10 @@ const RULES = [
 ];
 
 const FAQ = [
-  { q: "Is it free?", a: "Yes. The map, the launcher and entering are free." },
+  { q: "Is it free?", a: "The map and entering are free. Unreal Engine is free from Epic. You'll also need Claude to run the setup skill." },
   {
     q: "What computer do I need?",
-    a: "A Windows 10 or 11 PC with Unreal Engine 5.9 (free from Epic). The full map wants 32 GB of RAM and 8 GB of graphics memory; a lighter version runs on 16 GB and 6 GB. Mac and Linux come later. These are draft numbers; final ones come with the download.",
+    a: "A Windows 10 or 11 PC with 32 GB of RAM, a graphics card with 8 GB or more, and about 100 GB of free disk. Unreal Engine 5.9 is free from Epic, and the setup skill checks all of this for you.",
   },
   {
     q: "Is this a real place? Can I visit?",
@@ -236,18 +236,18 @@ export default function BuildPage() {
           <div className="mt-10 rounded-2xl border border-amber/30 bg-amber/[0.06] p-6 sm:p-8">
             <p className="text-base leading-relaxed text-white/85">
               <strong className="text-white">The download opens when the map is packaged.</strong>{" "}
-              Sign up now and you&apos;ll get the launcher first.
+              Sign up now and you&apos;ll get the setup line first.
             </p>
             <details className="group mt-4">
               <summary className="cursor-pointer list-none text-sm font-medium text-amber">
                 What you&apos;ll need <span className="inline-block transition group-open:rotate-90">›</span>
               </summary>
               <ul className="mt-4 space-y-2 text-sm leading-relaxed text-white/65">
-                <li>• A Windows 10 or 11 PC (Mac and Linux later)</li>
-                <li>• Unreal Engine 5.9, free from Epic (about 40 GB)</li>
-                <li>• Full map: 32 GB RAM, 8 GB graphics memory · Lite: 16 GB RAM, 6 GB</li>
-                <li>• About 3 GB for the map download</li>
-                <li className="text-white/40">Draft numbers. Final ones come with the download.</li>
+                <li>• A Windows 10 or 11 PC</li>
+                <li>• 32 GB RAM and a graphics card with 8 GB or more</li>
+                <li>• About 100 GB of free disk</li>
+                <li>• Unreal Engine 5.9, free from Epic</li>
+                <li>• Claude, to run the setup skill</li>
               </ul>
             </details>
           </div>

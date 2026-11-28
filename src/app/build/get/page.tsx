@@ -5,7 +5,7 @@ import { BuildSignupForm } from "./BuildSignupForm";
 
 export const metadata: Metadata = {
   title: "Get the map",
-  description: "Sign up to get the Wells Gray 3D map launcher and hear first about competitions.",
+  description: "Sign up to get the Wells Gray 3D map and hear first about competitions.",
   robots: { index: false, follow: false },
 };
 
@@ -20,7 +20,7 @@ export default function GetTheMapPage() {
         <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">Sign up. It&apos;s free.</h1>
         <p className="mt-5 text-lg leading-relaxed text-white/65">
           The download opens when the map is packaged. Sign up and we&apos;ll email
-          you the launcher first, plus news when competitions open.
+          you the setup line first, plus news when competitions open.
         </p>
         <div className="mt-10">
           <BuildSignupForm />

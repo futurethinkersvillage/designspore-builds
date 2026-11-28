@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "That email doesn't look right." }, { status: 400 });
   }
   if (!consent) {
-    return NextResponse.json({ error: "Please tick the box so we can email you the launcher." }, { status: 400 });
+    return NextResponse.json({ error: "Please tick the box so we can email you the setup instructions." }, { status: 400 });
   }
 
   const apiKey = process.env.RESEND_API_KEY;
@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
       html: `<div style="font-family:sans-serif;font-size:15px;line-height:1.6;color:#222;max-width:560px">
 <p>Hi ${esc(name.split(" ")[0])},</p>
 <p>Thanks for signing up. The 3D map of our 400 acres in Clearwater, BC, Canada is being packaged now.</p>
-<p>When it's ready you'll get the launcher download link and a short quick-start guide by email, and you'll hear first when competitions open.</p>
+<p>When it's ready you'll get a one-line setup to paste into Claude and a short quick-start guide by email, and you'll hear first when competitions open.</p>
 <p>Until then, you can walk the real site on our <a href="https://portal.place/tour">virtual tour</a>.</p>
 <p>Mike &amp; Euvie<br/>Portal.Place</p>
 </div>`,

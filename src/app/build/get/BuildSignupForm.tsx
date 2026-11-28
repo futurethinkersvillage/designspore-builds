@@ -47,7 +47,7 @@ export function BuildSignupForm() {
         <h2 className="mt-4 text-2xl font-semibold">You&apos;re on the list.</h2>
         <p className="mt-3 leading-relaxed text-white/70">
           We&apos;ve sent you a confirmation email. When the map is ready you&apos;ll
-          get the launcher download link and a quick-start guide, and you&apos;ll
+          get the one-line setup for Claude and a quick-start guide, and you&apos;ll
           hear first when competitions open.
         </p>
       </div>
@@ -91,7 +91,7 @@ export function BuildSignupForm() {
       </div>
       <label className="flex items-start gap-3 text-sm leading-relaxed text-white/65">
         <input type="checkbox" name="consent" required className="mt-1 h-4 w-4 accent-[#EA824E]" />
-        Email me the launcher, updates about the map and competition news. I can unsubscribe any time.
+        Email me the setup instructions, updates about the map and competition news. I can unsubscribe any time.
       </label>
       {state === "error" && <p className="text-sm text-red-400">{error}</p>}
       <button
