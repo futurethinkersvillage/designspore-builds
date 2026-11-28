@@ -36,12 +36,12 @@ const STEPS = [
   {
     n: "2",
     title: "Paste one line into Claude",
-    body: "Claude's Wells Gray skill installs the tools, downloads the map and walks you through. No Unreal experience needed.",
+    body: "Claude's Wells Gray skill installs the tools, downloads the site and walks you through. No Unreal experience needed.",
   },
   {
     n: "3",
-    title: "Build on your own layer",
-    body: "Your idea lives in its own layer. The original map is never touched, so you can switch your idea on and off.",
+    title: "Plan it in 2D, build it in 3D",
+    body: "Start with a 2D plan, then take it into the 3D map if you can. 3D entries are preferred. Models, layouts, even Blueprints and code. Your idea lives on its own layer, and the original map is never touched.",
   },
   {
     n: "4",
@@ -61,9 +61,13 @@ const RULES = [
 ];
 
 const FAQ = [
-  { q: "Is it free?", a: "The map and entering are free. Unreal Engine is free from Epic. You'll also need Claude to run the setup skill." },
+  { q: "Is it free?", a: "The map and entering are free. Unreal Engine is free from Epic. You'll need Claude to run the setup skill." },
   {
-    q: "What computer do I need?",
+    q: "Do I need Unreal Engine?",
+    a: "Only for 3D. A 2D plan needs just Claude and the site package. 3D entries are preferred, and the skill helps you take a 2D plan into 3D.",
+  },
+  {
+    q: "What computer do I need for 3D?",
     a: "A Windows 10 or 11 PC with 32 GB of RAM, a graphics card with 8 GB or more, and about 100 GB of free disk. Unreal Engine 5.9 is free from Epic, and the setup skill checks all of this for you.",
   },
   {
@@ -73,7 +77,7 @@ const FAQ = [
   },
   {
     q: "Who owns my idea? Can I use the map for my own projects?",
-    a: "Full terms for entries and a licence for the map will be published before the download opens.",
+    a: "When you submit, you agree that Portal.Place may use what you send. The full terms, and a licence for the map, will be published before entries open.",
   },
   {
     q: "How are entries judged?",
@@ -243,11 +247,14 @@ export default function BuildPage() {
                 What you&apos;ll need <span className="inline-block transition group-open:rotate-90">›</span>
               </summary>
               <ul className="mt-4 space-y-2 text-sm leading-relaxed text-white/65">
+                <li className="text-white/85">For a 2D plan: Claude and the site package. No Unreal needed.</li>
+                <li className="pt-2 text-white/85">For 3D:</li>
                 <li>• A Windows 10 or 11 PC</li>
                 <li>• 32 GB RAM and a graphics card with 8 GB or more</li>
                 <li>• About 100 GB of free disk</li>
                 <li>• Unreal Engine 5.9, free from Epic</li>
                 <li>• Claude, to run the setup skill</li>
+                <li className="pt-2 text-white/40">Download links are personal to your account.</li>
               </ul>
             </details>
           </div>
