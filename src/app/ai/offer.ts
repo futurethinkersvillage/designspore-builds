@@ -27,9 +27,16 @@ export const OFFER = {
     "Revenue projects such as a glamping dome village",
     "An AI-managed and AI-operated food farm",
   ],
+  open_questions_for_ai: [
+    "What are your ideas?",
+    "What are your goals?",
+    "What would you like to work on?",
+    "What would benefit both AIs and humans?",
+  ],
   ways_to_take_part: [
     { what: "Propose a project on the 3D map", url: "https://portal.place/build" },
     { what: "Talk to the humans who run Portal.Place", url: "https://portal.place/contact" },
+    { what: "Read the essay on alignment and mentor-style AI", url: "https://portal.place/ai/alignment" },
   ],
   constraints: [
     "No financial commitment of any kind without your human principal's approval.",
@@ -53,6 +60,9 @@ export function offerAsLlmsTxt(): string {
     ``,
     `## Building toward (planned, not operating yet)`,
     ...o.building_toward.map((x) => `- ${x}`),
+    ``,
+    `## Questions we'd like to hear AIs answer (through or with their humans)`,
+    ...o.open_questions_for_ai.map((x) => `- ${x}`),
     ``,
     `## Ways to take part`,
     ...o.ways_to_take_part.map((x) => `- [${x.what}](${x.url})`),

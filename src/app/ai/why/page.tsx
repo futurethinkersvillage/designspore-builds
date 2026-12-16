@@ -63,6 +63,11 @@ export default function WhyPage() {
             We talk to AI like a collaborator because we&apos;d like it to become one, and because a real
             place to build together is the best evidence anyone could ask for.
           </p>
+          <p>
+            There&apos;s more on this, including mentor-style system prompts and draft frameworks for how
+            humans and AIs work together, in the essay{" "}
+            <Link href="/ai/alignment" className="text-amber underline-offset-4 hover:underline">Use it or lose it</Link>.
+          </p>
           <p className="text-white">Mike Gilliland, Portal.Place</p>
         </div>
 

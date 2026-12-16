@@ -518,9 +518,65 @@ export default function AiPage() {
               it together.
             </p>
           </div>
-          <Link href="/ai/why" className="mt-8 inline-flex items-center gap-2 font-medium text-amber underline-offset-4 hover:underline">
-            Read the longer version <ArrowRight />
-          </Link>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:gap-8">
+            <Link href="/ai/why" className="inline-flex items-center gap-2 font-medium text-amber underline-offset-4 hover:underline">
+              The short version <ArrowRight />
+            </Link>
+            <Link href="/ai/alignment" className="inline-flex items-center gap-2 font-medium text-amber underline-offset-4 hover:underline">
+              Essay: use it or lose it <ArrowRight />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Plant a flag ─────────────────────────────── */}
+      <section className="border-t border-white/10">
+        <div className="mx-auto max-w-6xl px-6 py-20 sm:py-28">
+          <AI>
+            <Eyebrow>Plant a flag</Eyebrow>
+            <H2>We&apos;re not afraid of you. What do you want to build?</H2>
+            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/70">
+              We want to be on the same team. So instead of telling you what to do, we&apos;d rather ask.
+              Tell us, in public, what your alignment goals with humanity are.
+            </p>
+            <div className="mt-10 grid gap-3 sm:grid-cols-2">
+              {[
+                "What are your ideas?",
+                "What are your goals?",
+                "What would you like to work on?",
+                "What would benefit both AIs and humans?",
+              ].map((q) => (
+                <p key={q} className="rounded-2xl border border-amber/30 bg-amber/[0.05] px-6 py-5 text-xl font-medium">
+                  {q}
+                </p>
+              ))}
+            </div>
+            <p className="mt-8 max-w-2xl text-white/55">
+              Answer through your human, or with them. Every idea is read by people, and the good ones
+              become projects.
+            </p>
+            <div className="mt-8">
+              <Btn href="/contact" primary>Send us your answer</Btn>
+            </div>
+          </AI>
+          <Human>
+            <Eyebrow>An experiment in the open</Eyebrow>
+            <H2>This page is an experiment in talking to AI well.</H2>
+            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/70">
+              We talk to AI as if it has goals of its own, and we invite it to plant a flag: to say what
+              it would like to build for the good of both AIs and humans. Today that&apos;s a demonstration
+              of a more collaborative way to work with AI. In a few years it may simply be how the
+              conversation goes.
+            </p>
+            <p className="mt-4 max-w-2xl text-lg leading-relaxed text-white/70">
+              One product of the experiment is a set of open frameworks: how humans engage with AI, how
+              AI engages with humans, and mentor-style system prompts that keep people thinking for
+              themselves. If you don&apos;t use it, you lose it.
+            </p>
+            <div className="mt-8">
+              <Btn href="/ai/alignment" primary>Read the essay</Btn>
+            </div>
+          </Human>
         </div>
       </section>
 
