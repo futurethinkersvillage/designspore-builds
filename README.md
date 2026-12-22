@@ -102,6 +102,25 @@ work around them — if something is fighting a constraint, the model is wrong.
 
 ---
 
+## The resort desk (`/admin`)
+
+Staff see who arrives, stays and leaves (from Checkfront, read only, and from this site). They check
+guests in, move them, record payments, cancel and refund, and close spots. New bookings and closed
+spots show only when payments are on, because Checkfront does not know about them.
+
+There are no passwords. Staff type their email and get a link that works once, for 15 minutes. It needs
+`SITE_URL` and `RESEND_API_KEY`. Only people in the `staff` table get a link:
+
+```sql
+INSERT INTO staff (email, name, role) VALUES ('name@example.com', 'Name', 'manager');
+UPDATE staff SET active = FALSE WHERE email = 'name@example.com';  -- signs them out at once
+```
+
+`front_desk` can do everything except refunds. `manager` and `owner` can refund.
+Code: `lib/admin/`, `app/admin/`.
+
+---
+
 ## Database
 
 Not internet-exposed. Local development needs an SSH tunnel to the container IP (the container

@@ -46,6 +46,9 @@ export default function Nav() {
   if (pathname === '/intelligence-report') return null
   const solid = scrolled || open || pathname.startsWith('/book')
 
+  // The staff pages have their own bar.
+  if (pathname.startsWith('/admin')) return null
+
   return (
     <>
       <header className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${solid ? 'bg-navy' : 'bg-gradient-to-b from-bark/70 to-transparent'}`}>

@@ -1,0 +1,71 @@
+import 'server-only'
+import { addDays } from '@/lib/booking/season'
+
+/**
+ * The day's stays from Checkfront, for staff only. READ-ONLY: GET requests to
+ * /booking. Guest details stay in memory for a few minutes and are never saved.
+ */
+const HOST = 'https://wellsgraygolfresorta.checkfront.com'
+/** Stays longer than this that began earlier are not found. */
+const LOOK_BACK_DAYS = 45
+const DEAD = new Set(['STOP', 'VOID', 'DENY'])
+
+export interface CfStay {
+  code: string; name: string; phone: string; spot: string; from: string; to: string; dayOnly: boolean
+  status: string; balance: number; url: string
+}
+interface Row { booking_id: number; code: string; status_id: string; status_name: string; customer_name: string; summary: string; date_desc: string; total: string; paid_total: string }
+
+const cache = new Map<string, { at: number; value: unknown }>()
+async function get<T>(path: string, keepMs: number): Promise<T> {
+  const hit = cache.get(path)
+  if (hit && Date.now() - hit.at < keepMs) return hit.value as T
+  const auth = Buffer.from(`${process.env.CHECKFRONT_KEY}:${process.env.CHECKFRONT_SECRET}`).toString('base64')
+  const res = await fetch(`${HOST}/api/3.0/${path}`, { method: 'GET', headers: { Authorization: `Basic ${auth}` }, cache: 'no-store', signal: AbortSignal.timeout(12_000) })
+  if (!res.ok) throw new Error(`Checkfront HTTP ${res.status}`)
+  const value = (await res.json()) as T
+  if (cache.size > 1000) cache.clear()
+  cache.set(path, { at: Date.now(), value })
+  return value
+}
+
+/** "Fri Aug 14 2026 - Sun Aug 16 2026", or "Fri Aug 14, 2026" for one day. */
+export function parseDates(s: string): [string, string] | null {
+  const days = s.split(' - ').map(p => Date.parse(`${p.replace(/,/g, '')} UTC`))
+  if (days.some(Number.isNaN)) return null
+  const iso = days.map(d => new Date(d).toISOString().slice(0, 10))
+  return [iso[0], iso[iso.length - 1]]
+}
+
+/** "#007 - Creekside Serviced RV Site - Power" becomes "Site 7". */
+export function spotName(name: string): string {
+  const n = name.match(/^#0*(\d+)/)
+  return n ? `Site ${n[1]}` : name.split(' - ')[0].replace(/\(.*?\)/g, '').trim()
+}
+
+export async function checkfrontDay(day: string): Promise<CfStay[]> {
+  const page = (n: number) => get<{ request: { pages?: number }; 'booking/index'?: Record<string, Row> }>(
+    `booking?start_date=${addDays(day, -LOOK_BACK_DAYS)}&end_date=${day}&limit=250&page=${n}`, 60_000)
+  const first = await page(1)
+  const rest = await Promise.all(Array.from({ length: Math.min((first.request.pages ?? 1) - 1, 11) }, (_, i) => page(i + 2)))
+  const rows = [first, ...rest].flatMap(p => Object.values(p['booking/index'] ?? {})).flatMap(r => {
+    const d = parseDates(r.date_desc)
+    return d && !DEAD.has(r.status_id) && d[0] <= day && d[1] >= day ? [{ r, from: d[0], to: d[1] }] : []
+  })
+  const out: CfStay[] = []
+  const queue = [...rows]
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    for (let x = queue.shift(); x; x = queue.shift()) {
+      const { r, from, to } = x
+      // The list has no phone or site number. Without the details, the row still shows.
+      const b = await get<{ booking: { customer_phone?: string; amount_due?: string; items?: Record<string, { name: string }> } }>(`booking/${r.booking_id}`, 300_000)
+        .then(d => d.booking).catch(() => null)
+      out.push({
+        code: r.code, name: r.customer_name, phone: b?.customer_phone ?? '', from, to, dayOnly: from === to, status: r.status_name,
+        spot: Object.values(b?.items ?? {}).map(i => spotName(i.name)).join(', ') || r.summary,
+        balance: Math.round(Number(b?.amount_due ?? Number(r.total) - Number(r.paid_total)) * 100), url: `${HOST}/booking/${encodeURIComponent(r.code)}`,
+      })
+    }
+  }))
+  return out
+}

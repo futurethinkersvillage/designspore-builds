@@ -1,5 +1,5 @@
 /**
- * A stand-in for the four Stripe calls this site makes, for tests and local
+ * A stand-in for the few Stripe calls this site makes, for tests and local
  * trials. It moves no money and is only reachable with a test key.
  *   node scripts/fake-stripe.mjs [port]
  */
@@ -42,6 +42,18 @@ export function fakeStripe(port = 0) {
       })
       if (key) keys.set(key, id)
       return json(200, sessions.get(id))
+    }
+    if (req.method === 'POST' && url.pathname === '/v1/refunds') {
+      const key = req.headers['idempotency-key']
+      if (keys.has(key)) return json(200, keys.get(key))
+      const paid = [...sessions.values()].find(x => x.payment_intent === form.get('payment_intent'))
+      const cents = Number(form.get('amount'))
+      if (!paid || paid.payment_status !== 'paid') return json(404, { error: { code: 'resource_missing' } })
+      if (!(cents > 0) || (paid.refunded ?? 0) + cents > paid.amount_total) return json(400, { error: { code: 'charge_already_refunded' } })
+      paid.refunded = (paid.refunded ?? 0) + cents
+      const refund = { id: `re_test_${randomBytes(8).toString('hex')}`, status: 'succeeded', amount: cents }
+      keys.set(key, refund)
+      return json(200, refund)
     }
     if (!s) return json(404, { error: { code: 'resource_missing' } })
     if (req.method === 'POST' && url.pathname.endsWith('/expire')) {

@@ -17,7 +17,7 @@ const quickLinks = [
 
 export default function Footer() {
   const pathname = usePathname()
-  if (pathname === '/intelligence-report') return null
+  if (pathname === '/intelligence-report' || pathname.startsWith('/admin')) return null
   return (
     <footer className="bg-bark border-t border-border">
       <div className="container-content py-16 md:py-20">

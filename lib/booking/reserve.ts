@@ -59,7 +59,13 @@ async function siteCandidates(c: Choice, lengthFt: number | null, open: (n: numb
     .map(s => String(s.number))
 }
 
-export async function createHold(c: Choice, guest: Guest, returnPath: string): Promise<{ token: string; url: string } | 'gone' | 'offline'> {
+export interface Claim { id: string; label: string; code: string; token: string }
+
+/**
+ * Takes a spot for a guest and writes the reservation. An online guest gets a
+ * timed hold; staff bookings by phone are confirmed at once.
+ */
+export async function claimSpot(c: Choice, guest: Guest, how: { by: 'web'; returnPath: string } | { by: 'phone'; staffId: string }): Promise<Claim | 'gone' | 'offline'> {
   const mode = paymentsMode()
   await releaseExpired()
   // Not from the cache: this is the last look before money changes hands.
@@ -72,14 +78,13 @@ export async function createHold(c: Choice, guest: Guest, returnPath: string): P
   const left = numbered ? null : live.item(c.option.item)!.left
 
   const { price, total, due } = amounts(c)
+  const web = how.by === 'web'
   const token = randomBytes(24).toString('base64url')
   const code = newCode(c.from.slice(0, 4), mode !== 'live')
   const [first, ...rest] = guest.name.split(' ')
 
-  let id: string
-  let label: string
   try {
-    ({ id, label } = await transaction(async q => {
+    return await transaction(async q => {
       await q('SELECT pg_advisory_xact_lock($1)', [700_000 + c.option.item])
       if (left !== null) {
         const [{ n }] = await q(`SELECT COUNT(*) AS n FROM reservation_units ru JOIN inventory_units u ON u.id = ru.unit_id
@@ -88,18 +93,19 @@ export async function createHold(c: Choice, guest: Guest, returnPath: string): P
       }
       // An address someone types is not proof of identity, so never overwrite the guest on file.
       const [g] = await q(`INSERT INTO guests (email, phone, first_name, last_name) VALUES ($1, $2, $3, $4)
-        ON CONFLICT (email) DO UPDATE SET updated_at = now() RETURNING id`, [guest.email, guest.phone, first, rest.join(' ') || null])
+        ON CONFLICT (email) DO UPDATE SET updated_at = now() RETURNING id`, [guest.email || null, guest.phone, first, rest.join(' ') || null])
       const snapshot = {
         price, nightly: c.nightly, nights: c.trip.nights, item: c.option.item, stay: c.option.name, category: c.cat.slug,
-        requestedSite: c.site, animals: c.animals, extras: c.extras, gst: GST, returnPath, source: 'checkfront live rates',
+        requestedSite: c.site, animals: c.animals, extras: c.extras, gst: GST, returnPath: web ? how.returnPath : null, source: 'checkfront live rates',
       }
       const [r] = await q(`INSERT INTO reservations
           (code, guest_id, status, channel, arrives_on, departs_on, adults, rig_type, rig_length_ft, site_locked, quote_snapshot,
            cancellation_policy, subtotal_cents, tax_cents, total_cents, deposit_due_cents, notes, held_until, access_token, contact)
-        VALUES ($1, $2, 'held', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, now() + make_interval(mins => $17), $18, $19) RETURNING id`,
-        [code, g.id, mode === 'live' ? 'web' : 'web_test', c.from, c.to, c.trip.guests, guest.rig || null, guest.lengthFt, c.site !== null,
+        VALUES ($1, $2, $20, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, now() + make_interval(mins => $17::int), $18, $19) RETURNING id`,
+        [code, g.id, mode === 'live' ? how.by : `${how.by}_test`, c.from, c.to, c.trip.guests, guest.rig || null, guest.lengthFt, c.site !== null,
           JSON.stringify(snapshot), JSON.stringify({ text: POLICY }), cents(price.subtotal), cents(price.gst), total, due, guest.notes || null,
-          HOLD_MINUTES, token, JSON.stringify({ name: guest.name, email: guest.email, phone: guest.phone })])
+          web ? HOLD_MINUTES : null, token, JSON.stringify({ name: guest.name, email: guest.email, phone: guest.phone }), web ? 'held' : 'confirmed'])
+      if (!web) await q(`INSERT INTO audit_log (actor_staff, action, entity, entity_id) VALUES ($1, 'phone_booking', 'reservation', $2)`, [how.staffId, r.id])
       const units = await q(`SELECT u.id, u.label FROM inventory_units u
          WHERE u.active AND u.product_item = $1 AND ($2::text[] IS NULL OR u.label = ANY($2))
            AND NOT EXISTS (SELECT 1 FROM unit_blocks b WHERE b.unit_id = u.id AND b.stay && daterange($3::date, $4::date, '[)'))
@@ -108,14 +114,21 @@ export async function createHold(c: Choice, guest: Guest, returnPath: string): P
         // The exclusion constraint decides. A taken spot returns no row, and we try the next.
         const ok = await q(`INSERT INTO reservation_units (reservation_id, unit_id, arrives_on, departs_on, subtotal_cents)
           VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING RETURNING id`, [r.id, u.id, c.from, c.to, cents(price.stay)])
-        if (ok.length) return { id: String(r.id), label: String(u.label) }
+        if (ok.length) return { id: String(r.id), label: String(u.label), code, token }
       }
       throw new Gone()
-    }))
+    })
   } catch (err) {
     if (err instanceof Gone) return 'gone'
     throw err
   }
+}
+
+export async function createHold(c: Choice, guest: Guest, returnPath: string): Promise<{ token: string; url: string } | 'gone' | 'offline'> {
+  const claim = await claimSpot(c, guest, { by: 'web', returnPath })
+  if (typeof claim === 'string') return claim
+  const { id, label, code, token } = claim
+  const { total, due } = amounts(c)
 
   try {
     const s = await createSession({
@@ -189,7 +202,7 @@ export async function releaseHold(token: string): Promise<{ result: 'paid' | 're
 export async function releaseExpired(): Promise<void> {
   if (paymentsMode() === 'live') {
     // Trial bookings must never block a real guest.
-    await query(`UPDATE reservations SET status = 'cancelled' WHERE channel = 'web_test' AND status IN ('held','confirmed')`)
+    await query(`UPDATE reservations SET status = 'cancelled' WHERE channel IN ('web_test', 'phone_test') AND status IN ('held','confirmed')`)
   }
   const old = await query<{ id: string; stripe_session_id: string | null }>(
     `SELECT id, stripe_session_id FROM reservations WHERE status = 'held' AND held_until < now() ORDER BY held_until LIMIT 20`)
@@ -205,7 +218,7 @@ export interface Booking {
   quote: { stay: string; category: string; requestedSite: number | null; nights: number; animals: Animals; extras: { name: string; qty: number }[] }
 }
 
-async function loadBooking(where: 'access_token' | 'id', value: string): Promise<Booking | null> {
+export async function loadBooking(where: 'access_token' | 'id', value: string): Promise<Booking | null> {
   const [r] = await query<Record<string, unknown>>(`
     SELECT r.*, r.arrives_on::text AS a, r.departs_on::text AS d, u.label,
            COALESCE((SELECT SUM(amount_cents) FROM payments p WHERE p.reservation_id = r.id AND p.status = 'succeeded'), 0) AS paid
@@ -222,7 +235,7 @@ async function loadBooking(where: 'access_token' | 'id', value: string): Promise
     contact: r.contact as Booking['contact'], notes: (r.notes as string) ?? null,
     rig: (r.rig_type as string) ?? null, lengthFt: r.rig_length_ft == null ? null : Number(r.rig_length_ft),
     sessionId: (r.stripe_session_id as string) ?? null, balanceSessionId: (r.balance_session_id as string) ?? null,
-    test: r.channel === 'web_test', quote: r.quote_snapshot as Booking['quote'],
+    test: String(r.channel).endsWith('_test'), quote: r.quote_snapshot as Booking['quote'],
   }
 }
 
@@ -241,7 +254,7 @@ export async function openBooking(token: string): Promise<Booking | null> {
 
 export async function balancePage(token: string): Promise<string | 'paid' | null> {
   let b = await openBooking(token)
-  if (!b || b.status !== 'confirmed') return null
+  if (!b || !['confirmed', 'checked_in', 'checked_out'].includes(b.status)) return null
   if (b.balanceSessionId) {
     const old = await closeSession(b.balanceSessionId)
     if (old.payment_status === 'paid') { await settle(old); b = (await openBooking(token))! }
@@ -284,7 +297,7 @@ async function sendConfirmation(id: string) {
         text: [...facts, '', `Guest: ${b.contact.name}, ${b.contact.phone}, ${b.contact.email}`, 'Find another spot, or refund the payment in Stripe.'].join('\n') })
       return
     }
-    await sendMail({ to: process.env.MAIL_ALL_TO ?? b.contact.email, replyTo: staffInbox(), subject: `${tag}Your stay is reserved: ${b.code}`,
+    if (b.contact.email) await sendMail({ to: process.env.MAIL_ALL_TO ?? b.contact.email, replyTo: staffInbox(), subject: `${tag}Your stay is reserved: ${b.code}`,
       text: [`Hello ${b.contact.name},`, '', b.test ? 'This is a test. No money moved, and no stay is reserved.' : 'Your stay at Wells Gray Golf & RV Resort is reserved.', '',
         ...facts, '', `See your reservation${b.balance > 0 ? ' or pay the balance' : ''}: ${link}`, 'Keep this link private. Anyone who has it can see your reservation.', '',
         LATE, '', POLICY, '', '6624 Clearwater Valley Road, Clearwater, BC', '(250) 674-0009', 'Phone signal is weak in the valley, so save the map before you leave Clearwater.'].join('\n') })

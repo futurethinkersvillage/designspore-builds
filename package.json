@@ -8,7 +8,7 @@
     "start": "next start -p 3000",
     "lint": "next lint",
     "verify": "node --env-file=.env.local --conditions=react-server --import tsx scripts/verify-live.ts",
-    "test": "tsx --conditions=react-server --test lib/engine/__tests__/*.test.ts lib/booking/__tests__/*.test.ts",
+    "test": "tsx --conditions=react-server --test lib/engine/__tests__/*.test.ts lib/booking/__tests__/*.test.ts lib/admin/__tests__/*.test.ts",
     "replay": "node scripts/replay-checkfront.mjs"
   },
   "dependencies": {

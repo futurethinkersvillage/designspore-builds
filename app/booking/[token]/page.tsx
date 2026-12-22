@@ -10,7 +10,7 @@ import TestBanner from '@/components/booking/TestBanner'
 
 export const dynamic = 'force-dynamic'
 // The address is the key to this page, so it must not leak to other sites.
-export const metadata: Metadata = { title: 'Your Reservation', robots: { index: false }, referrer: 'no-referrer' }
+export const metadata: Metadata = { title: 'Your Reservation', robots: { index: false }, referrer: 'same-origin' }
 
 export default async function BookingPage({ params, searchParams }: { params: { token: string }; searchParams: { problem?: string } }) {
   if (paymentsMode() === 'off') notFound()

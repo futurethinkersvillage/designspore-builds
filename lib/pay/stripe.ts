@@ -20,6 +20,11 @@ export function paymentsMode(env: Record<string, string | undefined> = process.e
 
 export const siteUrl = () => (process.env.SITE_URL ?? '').replace(/\/$/, '')
 
+/** `code` is the HTTP status: 4xx means Stripe refused, so nothing happened. */
+export class StripeError extends Error {
+  constructor(public code: number, message: string) { super(message) }
+}
+
 export interface Session {
   id: string
   url: string | null
@@ -32,7 +37,7 @@ export interface Session {
   metadata: Record<string, string>
 }
 
-async function call(method: 'GET' | 'POST', path: string, form?: Record<string, string>, idempotencyKey?: string): Promise<Session> {
+async function call<T = Session>(method: 'GET' | 'POST', path: string, form?: Record<string, string>, idempotencyKey?: string): Promise<T> {
   const mode = paymentsMode()
   if (mode === 'off') throw new Error('payments are off')
   const base = (mode === 'test' && process.env.STRIPE_API_BASE) || 'https://api.stripe.com'
@@ -48,7 +53,7 @@ async function call(method: 'GET' | 'POST', path: string, form?: Record<string, 
     signal: AbortSignal.timeout(15_000),
   })
   const body = await res.json().catch(() => null)
-  if (!res.ok) throw new Error(`Stripe ${res.status}: ${body?.error?.code ?? body?.error?.type ?? 'unknown'}`)
+  if (!res.ok) throw new StripeError(res.status, `Stripe ${res.status}: ${body?.error?.code ?? body?.error?.type ?? 'unknown'}`)
   return body
 }
 
@@ -73,7 +78,7 @@ export function createSession(o: {
     'metadata[kind]': o.kind,
     'payment_intent_data[metadata][reservation_id]': o.reservationId,
     'payment_intent_data[description]': o.title,
-    customer_email: o.email,
+    ...(o.email ? { customer_email: o.email } : {}),
     expires_at: String(Math.floor(Date.now() / 1000) + SESSION_MINUTES * 60),
     success_url: o.successUrl,
     cancel_url: o.cancelUrl,
@@ -88,6 +93,9 @@ export async function closeSession(id: string): Promise<Session> {
   if (s.status !== 'open') return s
   try { return await call('POST', `checkout/sessions/${encodeURIComponent(id)}/expire`, {}) } catch { return getSession(id) }
 }
+
+export const createRefund = (intent: string, cents: number, key: string) =>
+  call<{ id: string; status: string }>('POST', 'refunds', { payment_intent: intent, amount: String(cents) }, key)
 
 /** https://docs.stripe.com/webhooks#verify-manually */
 export function verifyWebhook(payload: string, header: string | null, secret: string, now = Date.now()): boolean {

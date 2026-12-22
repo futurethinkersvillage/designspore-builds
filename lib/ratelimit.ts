@@ -3,7 +3,7 @@ const WINDOW_MS = 10 * 60_000
 
 export function limiter(max: number) {
   const hits = new Map<string, number[]>()
-  return (request: Request): boolean => {
+  return (request: { headers: { get(name: string): string | null } }): boolean => {
     const ip = request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() || 'unknown'
     const now = Date.now()
     if (hits.size > 5000) hits.clear()
