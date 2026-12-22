@@ -151,7 +151,7 @@ export default function RatesPage() {
             <div className="space-y-3 font-body text-stone text-sm leading-relaxed">
               <p>50% of your booking amount is charged at time of reservation.</p>
               <p>The remaining balance is charged 30 days before arrival. Reservations made less than 30 days prior are charged in full.</p>
-              <p>Full refund on cancellations made 30+ days before arrival. Cancellations less than 30 days before arrival are non-refundable.</p>
+              <p>Refund, less the card fee, on cancellations made 30+ days before arrival. Cancellations less than 30 days before arrival are non-refundable.</p>
             </div>
           </div>
 

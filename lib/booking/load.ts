@@ -1,7 +1,7 @@
 import 'server-only'
 import { allExtras, findCategory } from './catalog'
 import { getLive } from './checkfront'
-import { readExtras, readInt, readTrip, type Query } from './trip'
+import { readAnimals, readExtras, readInt, readTrip, type Query } from './trip'
 
 /**
  * Re-checks a guest's choices against live data. The extras and review pages
@@ -13,7 +13,7 @@ export async function loadChoice(slug: string, q: Query) {
   const trip = readTrip(q)
   const site = readInt(q.site)
   const option = cat.options.find(o => o.item === readInt(q.item)) ?? cat.options[0]
-  const base = { cat, trip, option, site: site && cat.sites.includes(site) ? site : null }
+  const base = { cat, trip, option, animals: readAnimals(q, slug), site: site && cat.sites.includes(site) ? site : null }
   if (!trip.from || !trip.to) return { ...base, problem: 'dates' as const }
 
   const live = await getLive(trip.from, trip.to)

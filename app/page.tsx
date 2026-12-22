@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 const stays = [
   { href: '/book/glamping-dome', name: 'Glamping dome', price: NIGHTLY['glamping-dome'], img: '/images/stay-dome-dusk.jpg', alt: 'The glamping dome on its deck under a pink evening sky', desc: 'A queen bed, a clear wall that faces the trees, and your own fire pit.' },
   { href: '/book/creekside-rv', name: 'Creekside RV sites', price: NIGHTLY['creekside-rv'], img: '/images/20210731_180321-scaled.jpg', alt: 'A fifth wheel parked beside the creek', desc: 'Power, water and a fire pit on the bank of the creek.' },
-  { href: '/book/sleeping-cabins', name: 'Sleeping cabins', price: NIGHTLY['sleeping-cabins'], img: '/images/stay-cabins.jpg', alt: 'Three red sleeping cabins in autumn', desc: 'Small wooden cabins with power. Bring your bedding.' },
+  { href: '/book/sleeping-cabins', name: 'Sleeping cabins', price: NIGHTLY['sleeping-cabins'], img: '/images/cabin-table-umbrella.jpg', alt: 'A red sleeping cabin with a picnic table, an umbrella and two chairs', desc: 'Small wooden cabins with power. Bring your bedding.' },
 ]
 
 export default function Home() {
@@ -139,7 +139,7 @@ export default function Home() {
         <div className="container-content md:flex items-center justify-between gap-10">
           <div>
             <h2 className="heading-h2">Long weekends fill first</h2>
-            <p className="body-lead text-parchment/85 mt-3">Book with us directly. Cancel 30 days before you arrive for a full refund.</p>
+            <p className="body-lead text-parchment/85 mt-3">Book with us directly. Cancel 30 days before you arrive for a refund, less the card fee.</p>
           </div>
           <Link href="/book" className="btn-ember mt-7 md:mt-0 shrink-0">Check your dates</Link>
         </div>

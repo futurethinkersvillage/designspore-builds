@@ -1,14 +1,13 @@
-import { promises as fs } from 'fs'
-import path from 'path'
 import Image from 'next/image'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { findCategory } from '@/lib/booking/catalog'
 import { getLive } from '@/lib/booking/checkfront'
 import { siteLength } from '@/lib/booking/fit'
+import { siteMap } from '@/lib/booking/map-data'
 import { firstBookableNight, longDate, resortToday } from '@/lib/booking/season'
 import { readInt, readTrip, tripQuery, type Query } from '@/lib/booking/trip'
-import type { SiteMapData, SiteRow } from '@/lib/booking/types'
+import type { SiteRow } from '@/lib/booking/types'
 import Notice, { CantCheck } from '@/components/booking/Notice'
 import StayPicker from '@/components/booking/StayPicker'
 import Steps from '@/components/booking/Steps'
@@ -17,10 +16,6 @@ import TripBar from '@/components/booking/TripBar'
 export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
   const cat = findCategory(params.slug)
   return cat ? { title: `Book ${cat.name}`, description: cat.blurb } : {}
-}
-
-async function siteMap(): Promise<SiteMapData> {
-  return JSON.parse(await fs.readFile(path.join(process.cwd(), 'public/booking/map/sites.json'), 'utf8'))
 }
 
 export default async function StayPage({ params, searchParams }: { params: { slug: string }; searchParams: Query }) {

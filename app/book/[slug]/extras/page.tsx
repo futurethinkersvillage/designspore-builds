@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { BOOKABLE_EXTRAS, OFFICE_EXTRAS } from '@/lib/booking/catalog'
+import { BOOKABLE_EXTRAS, OFFICE_EXTRAS, animalLimits } from '@/lib/booking/catalog'
 import { loadChoice } from '@/lib/booking/load'
 import { tripQuery, type Query } from '@/lib/booking/trip'
 import ExtrasPicker from '@/components/booking/ExtrasPicker'
@@ -22,11 +22,12 @@ export default async function ExtrasPage({ params, searchParams }: { params: { s
         <Steps now="Extras" />
         {c.problem ? <Problem kind={c.problem} back={back} /> : (
           <>
-            <h1 className="heading-h2">Add golf or a sauna?</h1>
+            <h1 className="heading-h2">{animalLimits(c.cat.slug).pets ? 'Add golf, a sauna or your dog' : 'Add golf or a sauna'}</h1>
             <p className="body-lead text-parchment/85 mt-3 mb-10 max-w-prose">Reserve them now with your stay, or skip this step.</p>
             <ExtrasPicker
               slug={c.cat.slug} trip={c.trip} item={c.option.item} site={c.site} nightly={c.nightly}
               stayName={c.site ? `${c.option.name}, site ${c.site}` : c.option.name}
+              animals={c.animals} limits={animalLimits(c.cat.slug)}
               picked={Object.fromEntries(c.extras.map(e => [e.item, e.qty]))}
               groups={BOOKABLE_EXTRAS.map(g => ({ group: g.group, items: g.items.map(e => {
                 const l = c.live.item(e.item)

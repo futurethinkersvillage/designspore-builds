@@ -22,7 +22,7 @@ export function getPool(): Pool | null {
   if (!global.__wgrPool) {
     global.__wgrPool = new Pool({
       connectionString: url,
-      max: 8,
+      max: Number(process.env.DATABASE_POOL ?? 8),
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 8_000,
     })

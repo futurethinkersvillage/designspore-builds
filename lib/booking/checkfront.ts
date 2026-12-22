@@ -2,6 +2,8 @@ import 'server-only'
 import type { LiveItem } from './types'
 import { stayInSeason } from './season'
 import { SITE_ITEMS } from './site-items'
+import { paymentsMode } from '@/lib/pay/stripe'
+import { ourStays } from './ours'
 
 /**
  * Live prices and availability from the current reservation system.
@@ -26,8 +28,32 @@ interface RawRate {
   summary?: { price?: { param?: Record<string, string> | unknown[] } }
 }
 
-/** Null when the system can't be reached. Callers must say so, never guess. */
+/**
+ * What a guest can book. Null when we can't tell: callers must say so, never guess.
+ * With payments on, stays sold or held on this site are taken off as well,
+ * because Checkfront does not know about them.
+ */
 export async function getLive(from: string, to: string): Promise<Live | null> {
+  if (paymentsMode() === 'off') return getCheckfront(from, to)
+  const [live, ours] = await Promise.all([
+    getCheckfront(from, to),
+    ourStays(from, to).catch(err => { console.error('[booking] own stays lookup failed:', err instanceof Error ? err.message : err); return null }),
+  ])
+  if (!live || !ours) return null
+  return {
+    item: id => {
+      const l = live.item(id)
+      const used = ours.pooled.get(id) ?? 0
+      if (!l || !used || l.left === null) return l
+      const left = Math.max(0, l.left - used)
+      return { ...l, left, status: left === 0 && l.status === 'open' ? 'full' : l.status }
+    },
+    site: n => { const l = live.site(n); return l?.status === 'open' && ours.sites.has(n) ? { ...l, status: 'full', left: 0 } : l },
+  }
+}
+
+/** Checkfront alone. `fresh` skips the 60 s cache. */
+export async function getCheckfront(from: string, to: string, fresh = false): Promise<Live | null> {
   const key = process.env.CHECKFRONT_KEY
   const secret = process.env.CHECKFRONT_SECRET
   if (!key || !secret) return null
@@ -40,7 +66,7 @@ export async function getLive(from: string, to: string): Promise<Live | null> {
     const res = await fetch(url, {
       method: 'GET',
       headers: { Authorization: `Basic ${Buffer.from(`${key}:${secret}`).toString('base64')}` },
-      next: { revalidate: 60 },
+      ...(fresh ? { cache: 'no-store' as const } : { next: { revalidate: 60 } }),
       signal: AbortSignal.timeout(9000),
     })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)

@@ -20,6 +20,7 @@ const photos: [string, string, boolean][] = [
   ['/images/PXL_20230924_013649576-scaled.jpg', 'People around the fire in the gazebo', false],
   ['/images/wellsgraygolf8.jpg', 'The golf course and the lake from the air', true],
   ['/images/stay-cabins.jpg', 'The red sleeping cabins in autumn', false],
+  ['/images/cabin-table-umbrella.jpg', 'A sleeping cabin with its picnic table', false],
   ['/images/457303431_10161883687870148_8848637454076928890_n.jpg', 'A couple beside the creek on their wedding day', false],
   ['/images/stay-corral.jpg', 'Horses grazing in the field', true],
   ['/images/moose.jpg', 'A moose beside the lake', false],
@@ -31,7 +32,7 @@ const photos: [string, string, boolean][] = [
   ['/images/PXL_20250604_163055857-EDIT-scaled.jpg', 'Two chairs by the creek', false],
   ['/images/creek-table.jpg', 'A picnic table at a creekside site', false],
   ['/images/PXL_20240701_001257503-scaled.jpg', 'Guests in front of the camp store', true],
-  ['/images/20210713_1838270-scaled.jpg', 'Full service RV sites', false],
+  ['/images/full-service-trailer.jpg', 'A full service RV site', false],
   ['/images/disc-golf.jpg', 'Disc golf at dusk', false],
 ]
 

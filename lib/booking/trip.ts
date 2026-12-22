@@ -1,4 +1,4 @@
-import { GST, INCLUDED_GUESTS, allExtras, extraGuestFee } from './catalog'
+import { ANIMAL_FEE, GST, INCLUDED_GUESTS, allExtras, animalLimits, extraGuestFee } from './catalog'
 import { addDays, isIsoDate, resortToday } from './season'
 import type { Trip } from './types'
 
@@ -27,6 +27,13 @@ export function readExtras(q: Query): Picked[] {
   })
 }
 
+export interface Animals { pets: number; horses: number }
+
+export function readAnimals(q: Query, slug: string): Animals {
+  const max = animalLimits(slug)
+  return { pets: Math.min(readInt(q.pets) ?? 0, max.pets), horses: Math.min(readInt(q.horses) ?? 0, max.horses) }
+}
+
 export function readInt(v: string | string[] | undefined): number | null {
   const n = Number(one(v))
   return Number.isInteger(n) && n > 0 ? n : null
@@ -41,15 +48,17 @@ export function tripQuery(t: Trip, more: Record<string, string | number | null |
 }
 
 /** All amounts in dollars, rounded to the cent. */
-export function priceStay(o: { slug: string; nightly: number; nights: number; guests: number; extras?: { price: number; qty: number }[] }) {
+export function priceStay(o: { slug: string; nightly: number; nights: number; guests: number; pets?: number; horses?: number; extras?: { price: number; qty: number }[] }) {
   const c = (n: number) => Math.round(n * 100) / 100
   const stay = c(o.nightly * o.nights)
   const extraGuests = Math.max(0, o.guests - INCLUDED_GUESTS)
   const guestFee = c(extraGuests * extraGuestFee(o.slug) * o.nights)
+  const petFee = c((o.pets ?? 0) * ANIMAL_FEE * o.nights)
+  const horseFee = c((o.horses ?? 0) * ANIMAL_FEE * o.nights)
   const extras = c((o.extras ?? []).reduce((s, e) => s + e.price * e.qty, 0))
-  const subtotal = c(stay + guestFee + extras)
+  const subtotal = c(stay + guestFee + petFee + horseFee + extras)
   const gst = c(subtotal * GST)
-  return { stay, extraGuests, guestFee, extras, subtotal, gst, total: c(subtotal + gst) }
+  return { stay, extraGuests, guestFee, petFee, horseFee, extras, subtotal, gst, total: c(subtotal + gst) }
 }
 
 export const money = (n: number) => (Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`)

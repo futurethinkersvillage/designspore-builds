@@ -15,7 +15,7 @@ replacing Checkfront.
 
 ```bash
 npm install
-npm test          # engine unit tests
+npm test          # engine, booking and payment tests
 npm run verify    # live prices, sites and extras against the resort's booking system (read-only)
 npm run dev
 ```
@@ -31,7 +31,30 @@ phone number; they never guess.
 | `INQUIRY_TO` | Where the forms go. Default `contact@wellsgrayresort.ca`. **Set a test address locally.** |
 | `INQUIRY_FROM` | Sender. Default `noreply@portal.place` |
 | `SITE_LIVE=1` | Lets search engines index the site. Leave unset on staging. |
-| `DATABASE_URL` | The in-house engine (not used by the pages yet) |
+| `DATABASE_URL` | Our own reservations and payments. Used only when payments are on |
+| `PAYMENTS` | `test` or `live`. Unset means off: the review page hands off to Checkfront |
+| `STRIPE_SECRET_KEY` | Must match the mode (`sk_test_` or `sk_live_`), or payments stay off |
+| `SITE_URL` | The public address, for the links back from Stripe |
+| `STRIPE_WEBHOOK_SECRET` | Optional. Confirms a guest who pays and closes the window at once |
+| `MAIL_ALL_TO` | Local tests only: sends every guest mail to this address |
+
+### Payments on this site
+
+`lib/booking/reserve.ts` holds the site, opens Stripe's payment page, and confirms the stay.
+Card numbers never reach this server. A hold lasts 41 minutes, and the payment page closes after 31.
+
+**Close online sales in Checkfront before you set `PAYMENTS=live`.** Checkfront does not know about
+stays sold here, so both systems could sell the same site.
+
+Try it with no accounts and no real data (three terminals, after `npm run build`):
+
+```bash
+node scripts/test-db.mjs 5439
+node scripts/fake-stripe.mjs 4242
+PAYMENTS=test STRIPE_SECRET_KEY=sk_test_local STRIPE_API_BASE=http://localhost:4242 \
+  SITE_URL=http://localhost:3000 DATABASE_URL=postgres://postgres@127.0.0.1:5439/postgres \
+  DATABASE_POOL=1 MAIL_ALL_TO=delivered@resend.dev npm start
+```
 
 ---
 
@@ -39,7 +62,9 @@ phone number; they never guess.
 
 | Path | What |
 |---|---|
-| `app/book/**` | Booking journey: stays → site → extras → review → Checkfront for payment |
+| `app/book/**` | Booking journey: stays → site → extras → review → payment (Stripe when on, Checkfront when off) |
+| `app/booking/[token]/` | The guest's reservation page and balance payment |
+| `lib/booking/reserve.ts`, `lib/pay/stripe.ts` | Holds, payments, confirmation |
 | `app/api/availability/` | Availability API (live from Checkfront) |
 | `components/booking/**` | Search, date bar, site map, stay picker, extras |
 | `lib/booking/**` | Live data, season, prices, rig fit, trip links |

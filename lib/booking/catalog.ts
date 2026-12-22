@@ -34,7 +34,7 @@ export const CATEGORIES: Category[] = [
   {
     slug: 'full-service-rv', name: 'Full Service RV Sites', kind: 'rv',
     blurb: 'Our longest sites, with sewer at the pad. Set back from the creek.',
-    photo: '/images/20210713_1838270-scaled.jpg', photoAlt: 'Trailers and trucks on full service sites under tall trees',
+    photo: '/images/full-service-trailer.jpg', photoAlt: 'A trailer on a full service site beside tall trees',
     facts: ['30-amp power', 'Water', 'Sewer', 'WIFI'], maxGuests: 6,
     options: [{ item: 2, name: 'Full service RV site', note: '' }],
     sites: [122, 123, 124, 125, 127],
@@ -76,7 +76,7 @@ export const CATEGORIES: Category[] = [
   {
     slug: 'sleeping-cabins', name: 'Sleeping Cabins', kind: 'lodging',
     blurb: 'Small wooden cabins near the creek, with a double and a single sleeping platform. Bring your own bedding and mattress.',
-    photo: '/images/stay-cabins.jpg', photoAlt: 'Three red sleeping cabins in autumn',
+    photo: '/images/cabin-table-umbrella.jpg', photoAlt: 'A red sleeping cabin with a picnic table, an umbrella and two chairs',
     facts: ['Power and lights', 'Double + single platform', 'Picnic table'], maxGuests: 4,
     options: [{ item: 12, name: 'Sleeping cabin', note: '' }], sites: [],
   },
@@ -121,6 +121,12 @@ export const OFFICE_EXTRAS: { item: number; name: string }[] = [
 /** Extra guest aged 12+, per night. The base price covers two. Checked 2026-12-22. */
 export function extraGuestFee(slug: string): number {
   return slug === 'sleeping-cabins' ? 15 : 5
+}
+/** Dogs on RV and tent sites, extra horses at the corrals. Per animal, per night. */
+export const ANIMAL_FEE = 5
+export function animalLimits(slug: string): { pets: number; horses: number } {
+  const kind = findCategory(slug)?.kind
+  return { pets: kind === 'rv' || kind === 'tent' ? 2 : 0, horses: slug === 'horse-corrals' ? 4 : 0 }
 }
 export const INCLUDED_GUESTS = 2
 export const GST = 0.05

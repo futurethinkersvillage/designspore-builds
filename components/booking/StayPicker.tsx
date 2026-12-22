@@ -41,6 +41,7 @@ export default function StayPicker({ slug, kind, trip, options, sites, map, init
 
   function changeRig(next: Equipment) {
     setRig(next)
+    try { sessionStorage.setItem('wgr-rig', JSON.stringify(next)) } catch { /* private window */ }
     const s = sites.find(x => x.number === site)
     if (s && !fits(s, next).ok) setSite(null)
   }
