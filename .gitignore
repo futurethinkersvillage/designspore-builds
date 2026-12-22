@@ -9,3 +9,5 @@ node_modules/
 # Never ship per-guest data. occupancy.json contained real guest names
 # and was briefly public; availability.json (dates only) is what the app uses.
 public/booking/map/occupancy.json
+
+*.tsbuildinfo

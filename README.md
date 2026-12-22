@@ -16,12 +16,22 @@ replacing Checkfront.
 ```bash
 npm install
 npm test          # engine unit tests
-npm run verify    # booking invariants (fit, turnover days, catalogue/geometry)
+npm run verify    # live prices, sites and extras against the resort's booking system (read-only)
 npm run dev
 ```
 
-The app runs without a database — `/api/availability` returns 503 and pages fall back to the
-static snapshot in `public/booking/`. To run against real data, see §Database below.
+Prices and availability come from Checkfront (read-only, `GET` only, 60 s cache). Put the keys in
+`.env.local` (gitignored). Without them the booking pages show a "we cannot check" message with the
+phone number; they never guess.
+
+| Variable | Use |
+|---|---|
+| `CHECKFRONT_KEY`, `CHECKFRONT_SECRET` | Live prices and availability |
+| `RESEND_API_KEY` | Contact, event and waitlist forms |
+| `INQUIRY_TO` | Where the forms go. Default `contact@wellsgrayresort.ca`. **Set a test address locally.** |
+| `INQUIRY_FROM` | Sender. Default `noreply@portal.place` |
+| `SITE_LIVE=1` | Lets search engines index the site. Leave unset on staging. |
+| `DATABASE_URL` | The in-house engine (not used by the pages yet) |
 
 ---
 
@@ -29,15 +39,16 @@ static snapshot in `public/booking/`. To run against real data, see §Database b
 
 | Path | What |
 |---|---|
-| `app/book/**` | Booking journey: results → category → add-ons → checkout |
-| `app/api/availability/` | Availability API (DB-backed) |
-| `components/booking/**` | Search, sticky dates, site map, category picker, add-ons |
+| `app/book/**` | Booking journey: stays → site → extras → review → Checkfront for payment |
+| `app/api/availability/` | Availability API (live from Checkfront) |
+| `components/booking/**` | Search, date bar, site map, stay picker, extras |
+| `lib/booking/**` | Live data, season, prices, rig fit, trip links |
 | `lib/engine/**` | **Pure** engine — pricing, availability, ledger, money. No I/O. |
 | `lib/repo/inventory.ts` | Database read side |
 | `lib/db.ts` | Connection pool + transaction helper |
 | `db/migrations/*.sql` | Schema |
 | `db/verify_constraints.sql` | Proves the database guarantees actually fire |
-| `public/booking/` | Generated: catalogue, availability index, basemap, site polygons |
+| `public/booking/` | Aerial map and site polygons |
 
 `public/booking/` is **generated**, not hand-edited. The Python tooling that produces it lives
 in `platform/export/`.
@@ -95,5 +106,5 @@ Do **not** run `next build` while `npm run dev` is running — they share `.next
 | Command | Does |
 |---|---|
 | `npm test` | Engine unit tests (pricing, availability, ledger) |
-| `npm run verify` | Booking invariants against the generated data |
+| `npm run verify` | Live check: 11 prices, 37 sites, 9 extras |
 | `npm run replay` | Engine arithmetic vs every historical Checkfront line item (needs the export) |

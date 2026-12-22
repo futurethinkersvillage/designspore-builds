@@ -7,8 +7,8 @@
     "build": "next build",
     "start": "next start -p 3000",
     "lint": "next lint",
-    "verify": "node scripts/verify-booking.mjs",
-    "test": "tsx --test lib/engine/__tests__/*.test.ts",
+    "verify": "node --env-file=.env.local --conditions=react-server --import tsx scripts/verify-live.ts",
+    "test": "tsx --conditions=react-server --test lib/engine/__tests__/*.test.ts lib/booking/__tests__/*.test.ts",
     "replay": "node scripts/replay-checkfront.mjs"
   },
   "dependencies": {
@@ -16,10 +16,11 @@
     "gsap": "^3.12.5",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.8.0",
-    "next": "14.2.29",
+    "next": "^14.2.35",
     "pg": "^8.23.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@types/leaflet": "^1.9.21",

@@ -1,144 +1,79 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import type { Map as LeafletMap, Polygon as LeafletPolygon } from 'leaflet'
-import type { Equipment, MapSite, SiteMapData, SiteState } from '@/lib/booking/types'
-import { siteState } from '@/lib/booking/fit'
+import type { Map as LeafletMap, Polygon } from 'leaflet'
+import { fits, siteState } from '@/lib/booking/fit'
+import type { Equipment, SiteMapData, SiteRow, SiteState } from '@/lib/booking/types'
+
+const LOOK: Record<SiteState, { color: string; fillColor: string; weight: number; fillOpacity: number; dashArray?: string }> = {
+  available: { color: '#7CF0A6', fillColor: '#057C34', weight: 2, fillOpacity: 0.65 },
+  selected: { color: '#FFFFFF', fillColor: '#C4703A', weight: 3, fillOpacity: 0.95 },
+  'no-fit': { color: '#F2B48C', fillColor: '#4A2E1C', weight: 1.5, fillOpacity: 0.6, dashArray: '4 4' },
+  taken: { color: '#B5AC9C', fillColor: '#1C1A14', weight: 1, fillOpacity: 0.7 },
+}
 
 interface Props {
   data: SiteMapData
-  sites: MapSite[]
-  occupied: Set<number>
+  sites: SiteRow[]
   equipment: Equipment
   selected: number | null
   onSelect: (n: number) => void
 }
 
-const COLOURS: Record<SiteState, { stroke: string; fill: string; weight: number; dash?: string }> = {
-  available:      { stroke: '#4ADE80', fill: '#057C34', weight: 2 },
-  selected:       { stroke: '#F0EAD9', fill: '#6B9AAD', weight: 3 },
-  occupied:       { stroke: '#8A7F70', fill: '#3A342C', weight: 1 },
-  'too-short':    { stroke: '#C4703A', fill: '#4A2E1C', weight: 1, dash: '4 4' },
-  'not-bookable': { stroke: '#57534E', fill: '#2A2724', weight: 1, dash: '2 4' },
-}
-
-export default function SiteMap({ data, sites, occupied, equipment, selected, onSelect }: Props) {
-  const elRef = useRef<HTMLDivElement>(null)
-  const mapRef = useRef<LeafletMap | null>(null)
-  const polysRef = useRef<Map<number, LeafletPolygon>>(new Map())
-  const selectRef = useRef(onSelect)
-  selectRef.current = onSelect
-  // The map builds asynchronously; without this the styling pass below runs
-  // against an empty layer set and every site keeps Leaflet's default blue.
+/** Aerial photo with the numbered sites drawn on it. The list view is the full alternative. */
+export default function SiteMap({ data, sites, equipment, selected, onSelect }: Props) {
+  const el = useRef<HTMLDivElement>(null)
+  const polys = useRef(new Map<number, Polygon>())
+  const pick = useRef<(n: number) => void>(onSelect)
   const [ready, setReady] = useState(false)
 
-  const inCategory = new Set(sites.map(s => s.site_number))
-
   useEffect(() => {
-    if (!elRef.current || mapRef.current) return
-    let cancelled = false
-
+    let map: LeafletMap | null = null
+    let gone = false
+    const layers = polys.current
     ;(async () => {
       const L = (await import('leaflet')).default
-      if (cancelled || !elRef.current) return
-
-      const { width: W, height: H } = data.image
-      // CRS.Simple: [0,0] is south-west, so image pixel (px,py) -> latlng (H-py, px).
-      const bounds: [[number, number], [number, number]] = [[0, 0], [H, W]]
-
-      const map = L.map(elRef.current, {
-        crs: L.CRS.Simple,
-        minZoom: -3,
-        maxZoom: 2,
-        zoomSnap: 0.25,
-        attributionControl: false,
+      if (gone || !el.current) return
+      const { width: W, height: H, full } = data.image
+      const at = ([x, y]: [number, number]) => [H - y, x] as [number, number]
+      map = L.map(el.current, {
+        crs: L.CRS.Simple, minZoom: -3, maxZoom: 1, zoomSnap: 0.25, attributionControl: false,
+        // The page must keep scrolling when the pointer or a thumb crosses the map.
+        scrollWheelZoom: false, dragging: !L.Browser.mobile, touchZoom: true,
       })
+      L.imageOverlay(full, [[0, 0], [H, W]], { alt: 'Aerial photo of the campground' }).addTo(map)
 
-      L.imageOverlay(data.image.full, bounds).addTo(map)
-      map.setMaxBounds(bounds)
-
-      for (const site of data.sites) {
-        const latlngs = site.polygon.map(([px, py]) => [H - py, px] as [number, number])
-        const poly = L.polygon(latlngs, {
-          interactive: true,
-          // Generous tolerance: at fitBounds zoom these pads are ~34px, under the
-          // 44px touch-target guideline. Tolerance makes them tappable on a phone.
-          bubblingMouseEvents: false,
-        })
-        poly.addTo(map)
-        poly.on('click', () => {
-          if (site.bookable_by_number && inCategory.has(site.site_number)) {
-            selectRef.current(site.site_number)
-          }
-        })
-        polysRef.current.set(site.site_number, poly)
-
-        const [cx, cy] = site.centroid_px
-        L.marker([H - cy, cx], {
-          interactive: false,
-          icon: L.divIcon({ className: 'site-label', html: site.label, iconSize: [28, 14] }),
-        }).addTo(map)
+      const mine = data.sites.filter(s => sites.some(r => r.number === s.site_number))
+      const corners: [number, number][] = []
+      for (const s of mine) {
+        const ring = s.polygon.map(at)
+        corners.push(...ring)
+        const poly = L.polygon(ring).addTo(map).on('click', () => pick.current(s.site_number))
+        layers.set(s.site_number, poly)
+        poly.bindTooltip(String(s.site_number), { permanent: true, direction: 'center', className: 'site-number' })
       }
-
-      // Frame this category's sites rather than the whole property, so the pads
-      // are big enough to tap.
-      const mine = data.sites.filter(s => inCategory.has(s.site_number))
-      if (mine.length) {
-        const xs = mine.flatMap(s => s.polygon.map(p => p[0]))
-        const ys = mine.flatMap(s => s.polygon.map(p => p[1]))
-        map.fitBounds(
-          [[H - Math.max(...ys), Math.min(...xs)], [H - Math.min(...ys), Math.max(...xs)]],
-          { padding: [40, 40] },
-        )
-      } else {
-        map.fitBounds(bounds)
-      }
-
-      mapRef.current = map
+      map.fitBounds(L.latLngBounds(corners), { padding: [28, 28] })
+      map.setMaxBounds([[-200, -200], [H + 200, W + 200]])
       setReady(true)
     })()
-
     return () => {
-      cancelled = true
+      gone = true
       setReady(false)
-      mapRef.current?.remove()
-      mapRef.current = null
-      polysRef.current.clear()
+      map?.remove()
+      layers.clear()
     }
+    // The set of sites is fixed for one category; state changes restyle below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data])
 
   useEffect(() => {
-    if (!ready) return
-    for (const site of data.sites) {
-      const poly = polysRef.current.get(site.site_number)
-      if (!poly) continue
-
-      const mine = inCategory.has(site.site_number)
-      const state: SiteState = mine
-        ? siteState(site, occupied, equipment, selected)
-        : 'not-bookable'
-      const c = COLOURS[state]
-
-      poly.setStyle({
-        color: c.stroke,
-        fillColor: c.fill,
-        weight: c.weight,
-        dashArray: c.dash,
-        fillOpacity: state === 'available' || state === 'selected' ? 0.55 : mine ? 0.4 : 0.18,
-        opacity: mine ? 1 : 0.35,
-      })
-
-      const fit = site.max_rv_length_ft ? `up to ${Math.floor(site.max_rv_length_ft)} ft` : ''
-      const why =
-        !mine ? ' — different category'
-        : state === 'too-short' ? ' — doesn’t fit your setup'
-        : state === 'occupied' ? ' — already booked'
-        : state === 'not-bookable' ? ' — assigned on arrival'
-        : ''
-      poly.bindTooltip(`Site ${site.label}${fit ? ' · ' + fit : ''}${why}`, { sticky: true })
+    pick.current = n => {
+      const s = sites.find(x => x.number === n)
+      if (s && s.free && fits(s, equipment).ok) onSelect(n)
     }
-  }, [ready, data, sites, occupied, equipment, selected])
+    if (!ready) return
+    for (const s of sites) polys.current.get(s.number)?.setStyle(LOOK[siteState(s, equipment, selected)])
+  }, [ready, sites, equipment, selected, onSelect])
 
-  return <div ref={elRef} className="h-full w-full rounded-lg overflow-hidden" />
+  return <div ref={el} className="h-full w-full" role="group" aria-label="Site map. The list view has the same sites." />
 }

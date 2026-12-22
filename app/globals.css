@@ -17,17 +17,6 @@
   border-color: rgba(240, 234, 217, 0.15) !important;
 }
 .leaflet-control-zoom a:hover { background: #2E2B22 !important; }
-.site-label {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: 600;
-  color: #F0EAD9;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
-  pointer-events: none;
-  white-space: nowrap;
-}
 .leaflet-tooltip {
   background: #1C1A14;
   border: 1px solid rgba(240, 234, 217, 0.2);
@@ -36,12 +25,23 @@
   box-shadow: none;
 }
 .leaflet-tooltip::before { border-top-color: rgba(240, 234, 217, 0.2); }
+.leaflet-tooltip.site-number {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-weight: 700;
+  font-size: 13px;
+  color: #fff;
+  text-shadow: 0 0 3px #000, 0 1px 2px #000;
+  pointer-events: none;
+}
 
 @layer base {
-  :root {
-    --font-fraunces: 'Fraunces';
-    --font-plus-jakarta: 'Plus Jakarta Sans';
-  }
+  ::selection { background: #A25026; color: #F0EAD9; }
+  :focus-visible { outline: 2px solid #E08A52; outline-offset: 3px; }
+  /* Dark menus: the browser draws these, so they need their own colours. */
+  select option, select optgroup { background: #1C1A14; color: #F0EAD9; }
+  .on-light select option { background: #fff; color: #1C1A14; }
 
   /* Skip-to-content link for keyboard accessibility */
   .skip-link {
@@ -102,10 +102,10 @@
 
   /* Typography */
   .heading-display {
-    @apply font-display font-light text-display leading-tight tracking-tight;
+    @apply font-display font-light text-[2.6rem] sm:text-5xl md:text-display leading-[1.08] tracking-tight text-balance;
   }
   .heading-h2 {
-    @apply font-display font-normal text-h2 leading-tight tracking-tight;
+    @apply font-display font-normal text-[2rem] md:text-h2 leading-[1.15] tracking-tight text-balance;
   }
   .heading-h3 {
     @apply font-display font-normal text-h3 leading-snug;
@@ -122,26 +122,18 @@
 
   /* Buttons */
   .btn-ember {
-    @apply inline-flex items-center gap-2 px-6 py-3 bg-ember text-parchment font-body font-semibold text-sm tracking-wide rounded transition-all duration-300 hover:bg-amber-700 hover:shadow-[0_0_0_4px_rgba(196,112,58,0.25)] focus:outline-none focus:shadow-[0_0_0_4px_rgba(196,112,58,0.4)];
+    @apply inline-flex items-center gap-2 px-6 py-3 min-h-[44px] bg-rust text-parchment font-body font-semibold text-sm rounded transition-colors duration-200 hover:bg-[#8A4120];
   }
   .btn-outline-parchment {
-    @apply inline-flex items-center gap-2 px-6 py-3 border border-parchment/40 text-parchment font-body font-medium text-sm rounded transition-all duration-300 hover:border-parchment hover:bg-parchment/10;
+    @apply inline-flex items-center gap-2 px-6 py-3 min-h-[44px] border border-parchment/60 text-parchment font-body font-medium text-sm rounded transition-all duration-300 hover:border-parchment hover:bg-parchment/10;
   }
   .btn-outline-dark {
-    @apply inline-flex items-center gap-2 px-6 py-3 border border-bark/30 text-bark font-body font-medium text-sm rounded transition-all duration-300 hover:border-bark hover:bg-bark/5;
+    @apply inline-flex items-center gap-2 px-6 py-3 min-h-[44px] border border-bark/50 text-bark font-body font-medium text-sm rounded transition-all duration-300 hover:border-bark hover:bg-bark/5;
   }
 
   /* Content wrapper */
   .container-content {
-    @apply mx-auto px-6 md:px-10 lg:px-16 max-w-content;
-  }
-
-  /* Fade-in animation for scroll-triggered elements */
-  .reveal {
-    @apply opacity-0 translate-y-6 transition-all duration-500 ease-out;
-  }
-  .reveal.visible {
-    @apply opacity-100 translate-y-0;
+    @apply w-full mx-auto px-6 md:px-10 lg:px-16 max-w-content;
   }
 
   /* Image overlay for text readability */
@@ -152,9 +144,6 @@
 
 /* Reduce motion preference */
 @media (prefers-reduced-motion: reduce) {
-  .reveal {
-    @apply opacity-100 translate-y-0 transition-none;
-  }
   html {
     scroll-behavior: auto;
   }

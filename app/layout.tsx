@@ -21,17 +21,22 @@ const plusJakarta = Plus_Jakarta_Sans({
 const outfit = Outfit({
   subsets: ['latin'],
   variable: '--font-outfit',
+  preload: false,
   display: 'swap',
   weight: ['300', '400', '500', '600', '700'],
 })
 
+// Staging must stay out of search results. Set SITE_LIVE=1 on the real domain.
+const live = process.env.SITE_LIVE === '1'
+
 export const metadata: Metadata = {
+  metadataBase: new URL(live ? 'https://wellsgrayresort.ca' : 'https://wellsgrayresort.designspore.co'),
   title: {
-    default: 'Wells Gray Golf & RV Resort — Clearwater, BC',
+    default: 'Wells Gray Golf & RV Resort, Clearwater, BC',
     template: '%s | Wells Gray Resort',
   },
   description:
-    'Creekside camping, glamping domes, forest cabins, 9-hole golf, wood-fired sauna, and a private lake — inside Wells Gray Provincial Park. 2 hours north of Kamloops, BC.',
+    'Creekside camping, glamping domes, forest cabins, 9-hole golf, wood-fired sauna, and a private lake, surrounded by Wells Gray Park in Clearwater, BC, Canada.',
   keywords: [
     'Wells Gray Resort',
     'glamping BC',
@@ -48,15 +53,15 @@ export const metadata: Metadata = {
     siteName: 'Wells Gray Golf & RV Resort',
     images: [
       {
-        url: 'https://wellsgrayresort.designspore.co/images/PXL_20230621_022025523.MP-EDIT-scaled.jpg',
+        url: '/images/og.jpg',
         width: 1200,
         height: 630,
-        alt: 'Wells Gray Resort — aerial view of the resort inside Wells Gray Provincial Park',
+        alt: 'The glamping dome at Wells Gray Resort under a pink evening sky',
       },
     ],
   },
   twitter: { card: 'summary_large_image' },
-  robots: { index: true, follow: true },
+  robots: { index: live, follow: live },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

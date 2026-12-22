@@ -16,8 +16,9 @@ const config: Config = {
         bark:      '#1C1A14',
         parchment: '#F0EAD9',
         ember:     '#C4703A',
+        rust:      '#A25026',   // ember, dark enough for text and buttons
         moss:      '#3E5C40',
-        stone:     '#8A7F70',
+        stone:     '#5F574B',
         creek:     '#6B9AAD',
         border:    '#2E2B22',
         // DesignSpore brand tokens (intelligence report)

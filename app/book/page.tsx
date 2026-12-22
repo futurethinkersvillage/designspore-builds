@@ -1,125 +1,108 @@
 import type { Metadata } from 'next'
-import { promises as fs } from 'fs'
-import path from 'path'
+import Image from 'next/image'
 import Link from 'next/link'
-import type { Catalog } from '@/lib/booking/types'
-import { fmtDate, nights } from '@/lib/booking/types'
-import StickySearch from '@/components/booking/StickySearch'
+import { CATEGORIES, type Category } from '@/lib/booking/catalog'
+import { getLive, type Live } from '@/lib/booking/checkfront'
+import { firstBookableNight, longDate, resortToday } from '@/lib/booking/season'
+import { money, priceStay, readTrip, tripQuery, type Query } from '@/lib/booking/trip'
+import Notice, { CantCheck } from '@/components/booking/Notice'
+import Steps from '@/components/booking/Steps'
+import TripBar from '@/components/booking/TripBar'
 
 export const metadata: Metadata = {
-  title: 'Book Your Stay — Wells Gray Golf & RV Resort',
-  description: 'Check availability for RV sites, tenting, glamping domes and cabins at Wells Gray Resort.',
+  title: 'Book Your Stay',
+  description: 'Live prices and availability for RV sites, tent sites, cabins and the glamping dome at Wells Gray Golf & RV Resort.',
 }
 
-async function getCatalog(): Promise<Catalog> {
-  const file = path.join(process.cwd(), 'public', 'booking', 'catalog.json')
-  return JSON.parse(await fs.readFile(file, 'utf8'))
+interface Row { cat: Category; status: 'open' | 'full' | 'closed' | 'too-many' | 'ask'; from: number | null; left: number | null }
+
+function rowFor(cat: Category, live: Live | null, guests: number): Row {
+  if (!live) return { cat, status: 'ask', from: null, left: null }
+  const opts = cat.options.map(o => live.item(o.item)).filter(o => o !== null)
+  const open = opts.filter(o => o.status === 'open')
+  const freeSites = cat.sites.filter(n => live.site(n)?.status === 'open').length
+  const left = cat.sites.length ? freeSites : open.some(o => o.left === null) ? null : open.reduce((s, o) => s + (o.left ?? 0), 0)
+  const priced = open.length ? open : opts
+  const from = priced.length ? Math.min(...priced.map(o => o.nightly)) : null
+  const available = open.length > 0 && left !== 0
+  const status = !available ? (opts.length && opts.every(o => o.status === 'closed') ? 'closed' : 'full') : guests > cat.maxGuests ? 'too-many' : 'open'
+  return { cat, status, from, left }
 }
 
-export default async function BookPage({
-  searchParams,
-}: {
-  searchParams: { from?: string; to?: string; guests?: string }
-}) {
-  const catalog = await getCatalog()
-  const from = searchParams.from ?? null
-  const to = searchParams.to ?? null
-  const guests = Number(searchParams.guests ?? 2)
-  const n = nights(from, to)
-  const qs = `from=${from ?? ''}&to=${to ?? ''}&guests=${guests}`
+export default async function BookPage({ searchParams }: { searchParams: Query }) {
+  const trip = readTrip(searchParams)
+  const live = trip.from && trip.to ? await getLive(trip.from, trip.to) : null
+  const rows = CATEGORIES.map(c => rowFor(c, live, trip.guests))
+  const order = { open: 0, ask: 1, 'too-many': 2, full: 3, closed: 4 }
+  const sorted = [...rows].sort((a, b) => order[a.status] - order[b.status])
+  const allClosed = live !== null && rows.every(r => r.status === 'closed')
+  const noneOpen = live !== null && !allClosed && rows.every(r => r.status !== 'open')
 
   return (
-    <div className="section-dark min-h-[100dvh] pt-16 md:pt-20">
-      <StickySearch from={from} to={to} guests={guests} />
+    <>
+      <TripBar key={tripQuery(trip)} trip={trip} action="/book" />
+      <div className="container-content py-8 md:py-12">
+        <Steps now="Stay" />
+        <h1 className="heading-h2 mb-8 text-balance">Where would you like to stay?</h1>
 
-      <div className="container-content py-10 md:py-14">
-        <header className="mb-8 md:mb-10">
-          <p className="font-body text-ember text-[11px] font-semibold uppercase tracking-[0.2em] mb-2">
-            Availability
-          </p>
-          <h1 className="heading-h2 text-parchment">Where would you like to stay?</h1>
-          {n > 0 && (
-            <p className="body-lead text-parchment/60 mt-3">
-              {fmtDate(from)} → {fmtDate(to)} · {n} {n === 1 ? 'night' : 'nights'} · {guests}{' '}
-              {guests === 1 ? 'guest' : 'guests'}
-            </p>
-          )}
-        </header>
+        {trip.from && !live && <div className="mb-8"><CantCheck /></div>}
+        {allClosed && (
+          <Notice title="We are closed on those dates">
+            Our season is May 1 to October 10. The next night you can book is{' '}
+            {longDate(firstBookableNight(resortToday()))}. Change your dates above to see what is free.
+          </Notice>
+        )}
+        {noneOpen && (
+          <div className="mb-8"><Notice title="Everything is booked on those dates">
+            Try different dates, or call <a href="tel:+12506740009" className="underline underline-offset-4">(250) 674-0009</a>. Sometimes we can still find a spot.
+          </Notice></div>
+        )}
 
-        <div className="grid gap-5 md:gap-6">
-          {catalog.categories.map(cat => (
-            <article
-              key={cat.slug}
-              className="border border-parchment/12 rounded-lg overflow-hidden bg-parchment/[0.03]
-                         hover:border-parchment/25 transition-colors"
-            >
-              <div className="p-5 md:p-7 flex flex-col md:flex-row md:items-start gap-5 md:gap-8">
-                <div className="flex-1 min-w-0">
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <h2 className="font-display text-parchment text-2xl md:text-[1.75rem]">
-                      {cat.name}
-                    </h2>
-                    {cat.picks_specific_site && (
-                      <span className="text-[10px] uppercase tracking-wider text-creek border border-creek/40 rounded-full px-2 py-0.5">
-                        Choose your site
-                      </span>
-                    )}
-                  </div>
-
-                  <p className="font-body text-parchment/65 text-sm leading-relaxed mt-2 max-w-prose">
-                    {cat.blurb}
-                  </p>
-
-                  {cat.amenities.length > 0 && (
-                    <ul className="flex flex-wrap gap-2 mt-4">
-                      {cat.amenities.map(a => (
-                        <li
-                          key={a}
-                          className="text-[11px] text-parchment/55 border border-parchment/15 rounded px-2 py-1"
-                        >
-                          {a}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-
-                  <p className="font-body text-parchment/45 text-xs mt-4">
-                    {cat.site_count} {cat.site_count === 1 ? 'site' : 'sites'}
-                    {cat.max_length_ft && <> · fits rigs up to {cat.max_length_ft} ft</>}
-                  </p>
-                </div>
-
-                <div className="md:w-52 shrink-0 md:text-right flex md:flex-col items-end md:items-end justify-between gap-3">
-                  <div>
-                    {cat.from_price && (
-                      <>
-                        <p className="font-display text-parchment text-3xl leading-none">
-                          ${cat.from_price}
-                        </p>
-                        <p className="font-body text-parchment/45 text-xs mt-1">
-                          per night{n > 0 && <> · ${cat.from_price * n} total</>}
-                        </p>
-                      </>
-                    )}
-                  </div>
-                  <Link href={`/book/${cat.slug}?${qs}`} className="btn-ember whitespace-nowrap">
-                    {cat.picks_specific_site ? 'Choose a site' : 'View details'}
-                  </Link>
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
-
-        <p className="font-body text-parchment/35 text-xs mt-10 max-w-prose">
-          Prices shown are typical nightly rates and exclude tax. Your exact total is
-          calculated at checkout. Questions? Call{' '}
-          <a href="tel:+12506740009" className="text-parchment/60 hover:text-parchment">
-            (250) 674-0009
-          </a>
-          .
+        {!allClosed && (
+          <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {sorted.map(r => <Card key={r.cat.slug} row={r} trip={trip} checked={live !== null} />)}
+          </ul>
+        )}
+        <p className="font-body text-parchment/75 text-sm mt-10 max-w-prose">
+          Prices do not include 5% GST. They cover two guests. Children under 12 stay free. Extra guests and pets have a small nightly fee.
         </p>
       </div>
-    </div>
+    </>
+  )
+}
+
+function Card({ row, trip, checked }: { row: Row; trip: ReturnType<typeof readTrip>; checked: boolean }) {
+  const { cat, status, from, left } = row
+  const open = status === 'open' || status === 'ask'
+  const total = checked && from !== null ? priceStay({ slug: cat.slug, nightly: from, nights: trip.nights, guests: trip.guests }).subtotal : null
+  const body = (
+    <>
+      <div className="relative aspect-[3/2] overflow-hidden">
+        <Image src={cat.photo} alt={cat.photoAlt} fill sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          className={`object-cover ${open ? 'transition-transform duration-500 group-hover:scale-[1.03]' : 'grayscale opacity-60'}`} />
+      </div>
+      <div className="p-5 flex flex-col flex-1">
+        <h2 className="font-display text-xl">{cat.name}</h2>
+        <p className="font-body text-parchment/80 text-sm leading-relaxed mt-2">{cat.blurb}</p>
+        <div className="mt-auto pt-5 flex items-end justify-between gap-4 font-body">
+          <div>
+            {from !== null && <p><span className="font-display text-2xl">{money(from)}</span> <span className="text-sm text-parchment/75">a night</span></p>}
+            {status === 'open' && total !== null && <p className="text-sm text-parchment/75">{money(total)} for {trip.nights} {trip.nights === 1 ? 'night' : 'nights'}</p>}
+            {status === 'too-many' && <p className="text-sm text-[#F2B48C]">Sleeps up to {cat.maxGuests}</p>}
+            {status === 'full' && <p className="text-sm text-[#F2B48C]">Booked on your dates</p>}
+            {status === 'closed' && <p className="text-sm text-[#F2B48C]">Closed on your dates</p>}
+          </div>
+          {status === 'open' && left !== null && left <= 5 && <p className="text-sm text-[#F2B48C] shrink-0">{left === 1 ? 'Last one' : `${left} left`}</p>}
+        </div>
+      </div>
+    </>
+  )
+  const shell = 'group flex flex-col h-full rounded-lg overflow-hidden border border-parchment/20 bg-parchment/5'
+  return (
+    <li>
+      {open
+        ? <Link href={`/book/${cat.slug}?${tripQuery(trip)}`} className={`${shell} hover:border-parchment/50 transition-colors`}>{body}</Link>
+        : <div className={shell}>{body}</div>}
+    </li>
   )
 }

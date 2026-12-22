@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
-import RevealInit from '@/components/RevealInit'
+import InquiryForm from '@/components/InquiryForm'
+import PageHero from '@/components/PageHero'
 
 export const metadata: Metadata = {
   title: 'Seasonal Village',
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 const pillars = [
   {
     label: 'Remote Work & Entrepreneurship',
-    desc: 'Fast WIFI, a coworking gazebo, and a community of people building things. Create and work from the woods.',
+    desc: 'WIFI at your site and a community of people who build things. Work from the woods.',
   },
   {
     label: 'Family and Belonging',
@@ -24,7 +25,7 @@ const pillars = [
   },
   {
     label: 'Building with Purpose',
-    desc: 'Be part of something early. Help shape what Wells Gray Village becomes — with your ideas and your presence.',
+    desc: 'Be part of something early. Help shape what Wells Gray Village becomes, with your ideas and your presence.',
   },
 ]
 
@@ -34,18 +35,18 @@ const included = [
   'Laundry facilities',
   'Sauna access (weekly sessions)',
   'Golf & disc golf memberships (×2)',
-  'Coworking gazebo access',
   'Community events',
   'Bonus: 1 night in glamping dome',
 ]
 
 const comingSoon = [
-  'Maker space & shared tools',
+  'Co-working space and café in the gazebo',
+  'A bigger maker space with shared tools',
   'Community garden & shared kitchen',
   'Hot tub & outdoor gym',
   'Mini cabins & park model RVs',
   'Seasonal retreats & events',
-  'Village OS — AI community assistant',
+  'Software that helps run the village',
 ]
 
 const faqs = [
@@ -67,68 +68,42 @@ const faqs = [
   },
   {
     q: 'How far is it?',
-    a: '6624 Clearwater Valley Rd, Clearwater BC — 2 hours north of Kamloops. Right inside Wells Gray Provincial Park.',
+    a: '6624 Clearwater Valley Rd, Clearwater, BC. It is 40 minutes up the valley from Highway 5, surrounded by Wells Gray Park.',
   },
 ]
 
 export default function SeasonalVillagePage() {
   return (
     <>
-      <RevealInit />
 
-      {/* Hero */}
-      <section className="relative min-h-[70dvh] flex items-end section-dark overflow-hidden">
-        <Image
-          src="/images/20210731_180321-scaled.jpg"
-          alt="Wells Gray Resort seasonal village grounds"
-          fill
-          priority
-          className="object-cover"
-          sizes="100vw"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-bark/90 via-bark/60 to-bark/20" />
-        <div className="absolute inset-0 bg-gradient-to-t from-bark/80 to-transparent" />
-        <div className="container-content relative z-10 pb-16 pt-32">
-          <p className="font-body text-ember text-xs font-semibold uppercase tracking-[0.2em] mb-4">
-            Seasonal Village · Limited Sites
-          </p>
-          <h1 className="heading-display text-parchment mb-4">
-            Not Just a Campground.<br />A Culture.
-          </h1>
-          <p className="body-lead text-parchment/70 max-w-[560px] mb-8">
-            Canada's missing what many other places have: Village Life — where you return each season, where your kids know the neighbours, and where life feels rich with purpose.
-          </p>
-          <Link href="#waitlist" className="btn-ember">
-            Claim Your Seasonal Spot
-          </Link>
-        </div>
-      </section>
+      <PageHero image="/images/PXL_20230924_013649576-scaled.jpg" alt="People around the fire inside the gazebo at dusk" title="Not just a campground. A culture.">
+        <p>Your own RV site from May to October, kids who know the neighbours, and people who build things together.</p>
+        <Link href="#waitlist" className="btn-ember mt-7">Join the waitlist</Link>
+      </PageHero>
 
       {/* What's missing */}
       <section className="section-dark py-20 md:py-24">
         <div className="container-content">
           <div className="md:grid md:grid-cols-2 gap-14 md:gap-20 items-center">
-            <div className="reveal">
-              <p className="font-body text-ember text-xs font-semibold uppercase tracking-[0.2em] mb-4">The Idea</p>
+            <div>
               <h2 className="heading-h2 text-parchment mb-5">
-                A Seasonal Home Base for People Who Want More
+                A summer home base
               </h2>
-              <p className="body-lead text-parchment/70 mb-5">
+              <p className="body-lead text-parchment/85 mb-5">
                 Most campgrounds give you a spot to park. We're building something different: a recurring community of people who show up each summer, build relationships over years, and feel genuinely at home.
               </p>
-              <p className="font-body text-parchment/60 text-base leading-relaxed">
-                Inspired by dacha culture and seasonal cottage living — reimagined for remote workers, creative families, and people who want to live with intention.
+              <p className="font-body text-parchment/85 text-base leading-relaxed">
+                Inspired by dacha culture and seasonal cottage living, for remote workers, creative families, and people who want to live with intention.
               </p>
             </div>
-            <div className="relative h-[340px] md:h-[420px] rounded-lg overflow-hidden mt-8 md:mt-0 reveal">
+            <div className="relative h-[340px] md:h-[420px] rounded-lg overflow-hidden mt-8 md:mt-0">
               <Image
-                src="/images/PXL_20250629_025242307-EDIT-scaled.jpg"
-                alt="Wells Gray Resort seasonal village"
+                src="/images/stay-small-rv.jpg"
+                alt="RVs parked among tall spruce trees"
                 fill
                 className="object-cover"
                 sizes="(max-width: 768px) 100vw, 50vw"
               />
-              <div className="absolute inset-0 bg-forest/20" />
             </div>
           </div>
         </div>
@@ -137,15 +112,14 @@ export default function SeasonalVillagePage() {
       {/* 4 pillars */}
       <section className="section-light py-20 md:py-28">
         <div className="container-content">
-          <div className="reveal mb-12">
-            <p className="font-body text-ember text-xs font-semibold uppercase tracking-[0.2em] mb-3">What We're Building Around</p>
-            <h2 className="heading-h2 text-bark">A Culture<br />Built on Four Things</h2>
+          <div className="mb-12">
+            <h2 className="heading-h2 text-bark">Four things we build around</h2>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 md:gap-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-16 gap-y-10">
             {pillars.map((p, i) => (
-              <div key={p.label} className="reveal p-7 border border-bark/10 rounded-lg" style={{ transitionDelay: `${i * 80}ms` }}>
+              <div key={p.label}>
                 <h3 className="font-display text-bark text-h4 mb-3">{p.label}</h3>
-                <p className="font-body text-stone text-sm leading-relaxed">{p.desc}</p>
+                <p className="font-body text-stone text-base leading-relaxed">{p.desc}</p>
               </div>
             ))}
           </div>
@@ -156,28 +130,26 @@ export default function SeasonalVillagePage() {
       <section className="section-dark py-20 md:py-24">
         <div className="container-content">
           <div className="md:grid md:grid-cols-2 gap-14 items-start">
-            <div className="reveal">
-              <p className="font-body text-ember text-xs font-semibold uppercase tracking-[0.2em] mb-3">Your Site Includes</p>
-              <h2 className="heading-h2 text-parchment mb-8">Everything You Need</h2>
+            <div>
+              <h2 className="heading-h2 text-parchment mb-8">Your site includes</h2>
               <ul className="space-y-3">
                 {included.map(item => (
-                  <li key={item} className="font-body text-parchment/70 text-sm flex gap-3">
-                    <span className="text-ember shrink-0">—</span> {item}
+                  <li key={item} className="font-body text-parchment/85 text-base flex gap-3">
+                    {item}
                   </li>
                 ))}
               </ul>
             </div>
-            <div className="reveal mt-10 md:mt-0">
-              <p className="font-body text-ember text-xs font-semibold uppercase tracking-[0.2em] mb-3">Coming to the Village</p>
-              <h2 className="heading-h2 text-parchment mb-8">What's Next</h2>
+            <div className="mt-10 md:mt-0">
+              <h2 className="heading-h2 text-parchment mb-8">Planned, not here yet</h2>
               <ul className="space-y-3">
                 {comingSoon.map(item => (
-                  <li key={item} className="font-body text-parchment/50 text-sm flex gap-3">
-                    <span className="text-parchment/30 shrink-0">○</span> {item}
+                  <li key={item} className="font-body text-parchment/85 text-base flex gap-3">
+                    {item}
                   </li>
                 ))}
               </ul>
-              <p className="font-body text-parchment/40 text-xs mt-6">
+              <p className="font-body text-parchment/85 text-sm mt-6">
                 Join early. Help shape what's next.
               </p>
             </div>
@@ -189,70 +161,14 @@ export default function SeasonalVillagePage() {
       <section id="waitlist" className="section-light py-20 md:py-28">
         <div className="container-content">
           <div className="max-w-2xl mx-auto">
-            <div className="reveal text-center mb-12">
-              <p className="font-body text-ember text-xs font-semibold uppercase tracking-[0.2em] mb-3">Limited Availability</p>
-              <h2 className="heading-h2 text-bark mb-4">Join the Waitlist</h2>
+            <div className="mb-10">
+              <h2 className="heading-h2 text-bark mb-4">Join the waitlist</h2>
               <p className="body-lead text-stone">
                 We'll reach out when sites become available. Early joiners help shape the community.
               </p>
             </div>
 
-            {/* Form — action endpoint TBD */}
-            <form
-              action="https://formspree.io/f/contact@wellsgrayresort.ca"
-              method="POST"
-              className="reveal space-y-5"
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <div>
-                  <label htmlFor="name" className="font-body text-xs font-semibold text-stone uppercase tracking-wide block mb-2">Name</label>
-                  <input
-                    type="text" id="name" name="name" required
-                    className="w-full px-4 py-3 bg-white border border-bark/20 rounded text-bark font-body text-sm focus:outline-none focus:border-ember transition-colors"
-                    placeholder="Your full name"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="email" className="font-body text-xs font-semibold text-stone uppercase tracking-wide block mb-2">Email</label>
-                  <input
-                    type="email" id="email" name="email" required
-                    className="w-full px-4 py-3 bg-white border border-bark/20 rounded text-bark font-body text-sm focus:outline-none focus:border-ember transition-colors"
-                    placeholder="you@email.com"
-                  />
-                </div>
-              </div>
-              <div>
-                <label htmlFor="phone" className="font-body text-xs font-semibold text-stone uppercase tracking-wide block mb-2">Phone / WhatsApp</label>
-                <input
-                  type="tel" id="phone" name="phone"
-                  className="w-full px-4 py-3 bg-white border border-bark/20 rounded text-bark font-body text-sm focus:outline-none focus:border-ember transition-colors"
-                  placeholder="+1 (250) 000-0000"
-                />
-              </div>
-              <div>
-                <label htmlFor="excites" className="font-body text-xs font-semibold text-stone uppercase tracking-wide block mb-2">What excites you most about joining?</label>
-                <textarea
-                  id="excites" name="excites" rows={3}
-                  className="w-full px-4 py-3 bg-white border border-bark/20 rounded text-bark font-body text-sm focus:outline-none focus:border-ember transition-colors resize-none"
-                  placeholder="Community, coworking, nature, kids growing up in the forest..."
-                />
-              </div>
-              <div>
-                <label htmlFor="season" className="font-body text-xs font-semibold text-stone uppercase tracking-wide block mb-2">Ideal start season</label>
-                <select
-                  id="season" name="season"
-                  className="w-full px-4 py-3 bg-white border border-bark/20 rounded text-bark font-body text-sm focus:outline-none focus:border-ember transition-colors"
-                >
-                  <option value="">Select...</option>
-                  <option value="2026">2026 Season</option>
-                  <option value="2027">2027 Season</option>
-                  <option value="unsure">Not sure yet</option>
-                </select>
-              </div>
-              <button type="submit" className="btn-ember w-full justify-center py-4 text-base">
-                Join the Waitlist
-              </button>
-            </form>
+            <InquiryForm kind="village" />
           </div>
         </div>
       </section>
@@ -260,12 +176,12 @@ export default function SeasonalVillagePage() {
       {/* FAQ */}
       <section className="section-dark py-16 md:py-20">
         <div className="container-content max-w-2xl mx-auto">
-          <h2 className="font-display text-parchment text-h3 mb-10 reveal">Common Questions</h2>
+          <h2 className="font-display text-parchment text-h3 mb-10">Common questions</h2>
           <div className="space-y-6">
             {faqs.map((faq, i) => (
-              <div key={faq.q} className="reveal border-b border-border pb-6" style={{ transitionDelay: `${i * 60}ms` }}>
+              <div key={faq.q} className="border-b border-border pb-6">
                 <h3 className="font-display text-parchment text-lg mb-2">{faq.q}</h3>
-                <p className="font-body text-parchment/60 text-sm leading-relaxed">{faq.a}</p>
+                <p className="font-body text-parchment/85 text-base leading-relaxed">{faq.a}</p>
               </div>
             ))}
           </div>

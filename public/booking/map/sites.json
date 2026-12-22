@@ -2,8 +2,8 @@
  "image": {
   "width": 4352,
   "height": 3328,
-  "full": "/booking/map/basemap.webp",
-  "half": "/booking/map/basemap@2x.webp"
+  "full": "/booking/map/campground.webp",
+  "half": "/booking/map/campground.webp"
  },
  "geo": {
   "zoom": 20,

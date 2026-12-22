@@ -1,110 +1,79 @@
 import { promises as fs } from 'fs'
 import path from 'path'
-import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import Image from 'next/image'
 import type { Metadata } from 'next'
-import type { Catalog, SiteMapData } from '@/lib/booking/types'
-import { nights } from '@/lib/booking/types'
-import { occupiedFor, type AvailabilityIndex } from '@/lib/booking/availability'
-import StickySearch from '@/components/booking/StickySearch'
-import CategoryBooking from '@/components/booking/CategoryBooking'
+import { notFound } from 'next/navigation'
+import { findCategory } from '@/lib/booking/catalog'
+import { getLive } from '@/lib/booking/checkfront'
+import { siteLength } from '@/lib/booking/fit'
+import { firstBookableNight, longDate, resortToday } from '@/lib/booking/season'
+import { readInt, readTrip, tripQuery, type Query } from '@/lib/booking/trip'
+import type { SiteMapData, SiteRow } from '@/lib/booking/types'
+import Notice, { CantCheck } from '@/components/booking/Notice'
+import StayPicker from '@/components/booking/StayPicker'
+import Steps from '@/components/booking/Steps'
+import TripBar from '@/components/booking/TripBar'
 
-async function readJson<T>(...parts: string[]): Promise<T> {
-  return JSON.parse(await fs.readFile(path.join(process.cwd(), 'public', 'booking', ...parts), 'utf8'))
+export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
+  const cat = findCategory(params.slug)
+  return cat ? { title: `Book ${cat.name}`, description: cat.blurb } : {}
 }
 
-async function getCategory(slug: string) {
-  const catalog = await readJson<Catalog>('catalog.json')
-  return catalog.categories.find(c => c.slug === slug) ?? null
+async function siteMap(): Promise<SiteMapData> {
+  return JSON.parse(await fs.readFile(path.join(process.cwd(), 'public/booking/map/sites.json'), 'utf8'))
 }
 
-export async function generateStaticParams() {
-  const catalog = await readJson<Catalog>('catalog.json')
-  return catalog.categories.map(c => ({ slug: c.slug }))
-}
+export default async function StayPage({ params, searchParams }: { params: { slug: string }; searchParams: Query }) {
+  const cat = findCategory(params.slug)
+  if (!cat) notFound()
+  const trip = readTrip(searchParams)
+  const [live, map] = await Promise.all([
+    trip.from && trip.to ? getLive(trip.from, trip.to) : null,
+    cat.sites.length ? siteMap() : null,
+  ])
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const cat = await getCategory(params.slug)
-  if (!cat) return { title: 'Not found — Wells Gray Resort' }
-  return { title: `${cat.name} — Book at Wells Gray Resort`, description: cat.blurb }
-}
-
-export default async function CategoryPage({
-  params, searchParams,
-}: {
-  params: { slug: string }
-  searchParams: { from?: string; to?: string; guests?: string }
-}) {
-  const category = await getCategory(params.slug)
-  if (!category) notFound()
-
-  const mapData = await readJson<SiteMapData>('map', 'sites.json')
-
-  const from = searchParams.from ?? null
-  const to = searchParams.to ?? null
-  const guests = Number(searchParams.guests ?? 2)
-  const n = nights(from, to)
-
-  // Availability must answer "free for MY dates", not "free today".
-  let occupied: number[] = []
-  try {
-    const index = await readJson<AvailabilityIndex>('availability.json')
-    occupied = occupiedFor(index, from, to)
-  } catch {
-    /* index is optional — absent means we show everything as available */
-  }
+  const sites: SiteRow[] = cat.sites.map(n => {
+    const m = map?.sites.find(s => s.site_number === n)
+    const l = live?.site(n)
+    return {
+      number: n, maxLengthFt: siteLength(n, m?.max_rv_length_ft ?? null), widthFt: m?.width_ft ?? null,
+      free: l?.status === 'open', nightly: l?.nightly ?? null,
+    }
+  })
+  const options = cat.options.map(o => ({ ...o, live: live?.item(o.item) ?? null }))
+  const open = options.some(o => o.live?.status === 'open') && (!sites.length || sites.some(s => s.free))
+  const closed = options.every(o => o.live?.status === 'closed')
+  const tooMany = trip.guests > cat.maxGuests
 
   return (
-    <div className="section-dark min-h-[100dvh] pt-16 md:pt-20">
-      <StickySearch from={from} to={to} guests={guests} />
-
+    <>
+      <TripBar key={tripQuery(trip)} trip={trip} action={`/book/${cat.slug}`} />
       <div className="container-content py-8 md:py-12">
-        <nav className="mb-6">
-          <Link
-            href={`/book?from=${from ?? ''}&to=${to ?? ''}&guests=${guests}`}
-            className="font-body text-xs text-parchment/50 hover:text-parchment"
-          >
-            ← All accommodation
-          </Link>
-        </nav>
+        <Steps now="Site" />
+        <div className="grid md:grid-cols-[1.1fr_1fr] gap-6 md:gap-12 items-center mb-10">
+          <div>
+            <h1 className="heading-h2 text-balance">{cat.name}</h1>
+            <p className="body-lead text-parchment/85 mt-3 max-w-prose">{cat.blurb}</p>
+            <p className="font-body text-parchment/75 text-sm mt-4">{cat.facts.join(' · ')}</p>
+          </div>
+          <div className="relative aspect-[3/2] md:aspect-[16/9] rounded-lg overflow-hidden">
+            <Image src={cat.photo} alt={cat.photoAlt} fill priority sizes="(max-width: 768px) 100vw, 45vw" className="object-cover" />
+          </div>
+        </div>
 
-        <header className="mb-8 max-w-prose">
-          <p className="font-body text-ember text-[11px] font-semibold uppercase tracking-[0.2em] mb-2">
-            {category.site_count} {category.site_count === 1 ? 'site' : 'sites'}
-            {category.max_length_ft && ` · up to ${category.max_length_ft} ft`}
-          </p>
-          <h1 className="heading-h2 text-parchment">{category.name}</h1>
-          <p className="body-lead text-parchment/65 mt-3">{category.blurb}</p>
-
-          {category.amenities.length > 0 && (
-            <ul className="flex flex-wrap gap-2 mt-5">
-              {category.amenities.map(a => (
-                <li
-                  key={a}
-                  className="text-[11px] text-parchment/55 border border-parchment/15 rounded px-2 py-1"
-                >
-                  {a}
-                </li>
-              ))}
-            </ul>
-          )}
-        </header>
-
-        {n === 0 && (
-          <p className="mb-6 border border-ember/40 bg-ember/10 rounded p-4 font-body text-sm text-parchment/80">
-            Choose your dates above to see what's available.
-          </p>
+        {!trip.from ? (
+          <Notice title="Choose your dates">Set your arrival and departure above. Then we will show you what is free.</Notice>
+        ) : !live ? <CantCheck /> : tooMany ? (
+          <Notice title={`This stay is for up to ${cat.maxGuests} guests`}>Change the number of guests above, or choose a different stay.</Notice>
+        ) : !open ? (
+          <Notice title={closed ? 'We are closed on those dates' : 'Booked on those dates'}>
+            {closed ? `The next night you can book is ${longDate(firstBookableNight(resortToday()))}.` : 'Change your dates above, or choose a different stay.'}
+          </Notice>
+        ) : (
+          <StayPicker slug={cat.slug} kind={cat.kind} trip={trip} options={options} sites={sites} map={map}
+            initialSite={readInt(searchParams.site)} />
         )}
-
-        <CategoryBooking
-          category={category}
-          mapData={mapData}
-          occupiedList={occupied}
-          from={from}
-          to={to}
-          guests={guests}
-        />
       </div>
-    </div>
+    </>
   )
 }

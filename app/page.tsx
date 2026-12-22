@@ -1,401 +1,170 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
-import RevealInit from '@/components/RevealInit'
+import HeroVideo from '@/components/HeroVideo'
 import SearchBar from '@/components/booking/SearchBar'
-import { Crosshair, Flame, Waves, TreePine } from 'lucide-react'
+import { NIGHTLY } from '@/lib/rates'
 
 export const metadata: Metadata = {
-  title: 'Wells Gray Golf & RV Resort — Clearwater, BC',
+  title: { absolute: 'Wells Gray Golf & RV Resort, Clearwater, BC' },
   description:
-    'Glamping domes, creekside RV sites, 9-hole golf, wood-fired sauna, and a private lake inside Wells Gray Provincial Park. 2 hours north of Kamloops.',
+    'Creekside RV sites, a glamping dome, cabins, 9-hole golf, a wood-fired sauna and a private lake, surrounded by Wells Gray Park in Clearwater, BC, Canada.',
 }
 
-const accommodations = [
-  {
-    id: 'dome',
-    label: 'Glamping Dome',
-    desc: 'A spacious geodesic dome with a queen bed and air conditioning, tucked beside the creek. Walls that let the forest in.',
-    from: '$129',
-    img: '/images/PXL_20240518_203127249-EDIT-scaled.jpg',
-    size: 'large',
-  },
-  {
-    id: 'rv-creekside',
-    label: 'Creekside RV Sites',
-    desc: '30-amp hookups, water, and fire pit — right on the creek. Fall asleep to the sound of moving water.',
-    from: '$65',
-    img: '/images/20210924_172621-scaled.jpg',
-    size: 'small',
-  },
-  {
-    id: 'cabin',
-    label: 'Forest Cabins',
-    desc: 'Simple wooden sleeping cabins under the trees. Power, a double bed, and nothing between you and the forest.',
-    from: '$60',
-    img: '/images/PXL_20250504_163611703-EDIT-scaled.jpg',
-    size: 'small',
-  },
-]
-
-const features = [
-  {
-    Icon: Crosshair,
-    label: '9-Hole Golf',
-    desc: 'A relaxed round through forest and mountain views. Carts, clubs, and disc rentals on-site.',
-  },
-  {
-    Icon: Flame,
-    label: 'Wood-Fired Sauna',
-    desc: 'Tucked by the creek. Book a session, sweat it out, then step into the cold water. Reset complete.',
-  },
-  {
-    Icon: Waves,
-    label: 'Private Lake',
-    desc: 'A spring-fed swimming lake reserved for resort guests. No crowds. Just water, sun, and sky.',
-  },
-  {
-    Icon: TreePine,
-    label: 'Wells Gray Park',
-    desc: "Canada's Waterfall Province in your backyard. Helmcken Falls, Spahats, Moul — all within 30 minutes.",
-  },
+const stays = [
+  { href: '/book/glamping-dome', name: 'Glamping dome', price: NIGHTLY['glamping-dome'], img: '/images/stay-dome-dusk.jpg', alt: 'The glamping dome on its deck under a pink evening sky', desc: 'A queen bed, a clear wall that faces the trees, and your own fire pit.' },
+  { href: '/book/creekside-rv', name: 'Creekside RV sites', price: NIGHTLY['creekside-rv'], img: '/images/20210731_180321-scaled.jpg', alt: 'A fifth wheel parked beside the creek', desc: 'Power, water and a fire pit on the bank of the creek.' },
+  { href: '/book/sleeping-cabins', name: 'Sleeping cabins', price: NIGHTLY['sleeping-cabins'], img: '/images/stay-cabins.jpg', alt: 'Three red sleeping cabins in autumn', desc: 'Small wooden cabins with power. Bring your bedding.' },
 ]
 
 export default function Home() {
   return (
     <>
-      <RevealInit />
-
-      {/* ===================== HERO ===================== */}
-      <section className="relative min-h-[100dvh] flex items-end section-dark overflow-hidden">
-        {/* YouTube aerial drone video — looping muted background */}
-        <div className="absolute inset-0 overflow-hidden bg-bark">
-          <iframe
-            src="https://www.youtube-nocookie.com/embed/rQwOshB6J3M?autoplay=1&mute=1&loop=1&playlist=rQwOshB6J3M&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1"
-            title="Wells Gray Resort — aerial drone footage"
-            allow="autoplay; encrypted-media"
-            loading="lazy"
-            className="pointer-events-none"
-            style={{
-              position: 'absolute',
-              width: '177.78vh',
-              height: '100vh',
-              minWidth: '100%',
-              minHeight: '56.25vw',
-              top: '50%',
-              left: '50%',
-              transform: 'translate(-50%, -50%)',
-              border: 'none',
-              opacity: 0.85,
-            }}
-          />
-        </div>
-        {/* Gradient overlay — left-weighted for text legibility */}
-        <div className="absolute inset-0 bg-gradient-to-r from-bark/85 via-bark/50 to-bark/20" />
-        <div className="absolute inset-0 bg-gradient-to-t from-bark/60 via-transparent to-transparent" />
-
-        {/* Content — left-aligned, NOT centered */}
-        <div className="container-content relative z-10 pb-20 md:pb-28 pt-32">
-          <div className="max-w-prose">
-            <p className="font-body text-ember text-xs font-semibold uppercase tracking-[0.2em] mb-5">
-              Clearwater, BC · Wells Gray Provincial Park
-            </p>
-            <h1 className="font-display font-light text-parchment leading-tight tracking-tight text-5xl md:text-6xl lg:text-display-lg mb-6">
-              Where the Forest<br />
-              <em className="not-italic text-parchment/80">Becomes</em> Home
-            </h1>
-            <p className="body-lead text-parchment/70 max-w-[520px] mb-8">
-              Creekside camping, glamping domes, 9-hole golf, wood-fired sauna, and a private lake — all inside one of BC's wildest provincial parks.
-            </p>
-          </div>
-
-          {/* The primary action lives inside the hero: the land sells the place,
-              the search takes the booking, neither feels bolted on. */}
-          <SearchBar />
-
-          <div className="flex flex-wrap gap-x-6 gap-y-2 mt-5">
-            <Link
-              href="/stay"
-              className="font-body text-sm text-parchment/60 hover:text-parchment transition-colors underline underline-offset-4 decoration-parchment/25"
-            >
-              See what's here
-            </Link>
-            <Link
-              href="/venue"
-              className="font-body text-sm text-parchment/60 hover:text-parchment transition-colors underline underline-offset-4 decoration-parchment/25"
-            >
-              Weddings &amp; events
-            </Link>
-            <Link
-              href="/seasonal-village"
-              className="font-body text-sm text-parchment/60 hover:text-parchment transition-colors underline underline-offset-4 decoration-parchment/25"
-            >
-              The Seasonal Village
-            </Link>
-          </div>
-        </div>
-
-        {/* Scroll cue */}
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 opacity-50">
-          <span className="font-body text-parchment text-xs tracking-widest uppercase">Scroll</span>
-          <div className="w-px h-8 bg-parchment animate-pulse" />
-        </div>
-      </section>
-
-      {/* ===================== INTRO STRIP ===================== */}
-      <section className="section-forest py-12">
-        <div className="container-content">
-          <p className="font-display font-light text-parchment/90 text-xl md:text-2xl leading-relaxed max-w-3xl mx-auto text-center">
-            "A Place to Belong" — two hours north of Kamloops, deep in the heart of Wells Gray Country.
+      <section className="relative min-h-[100dvh] flex items-end bg-bark overflow-hidden">
+        <HeroVideo />
+        <div className="absolute inset-0 bg-gradient-to-t from-bark via-bark/40 to-bark/10" />
+        <div className="container-content relative pb-12 md:pb-16 pt-32">
+          <h1 className="font-display font-light text-parchment text-[2.75rem] leading-[1.05] sm:text-6xl lg:text-display-lg tracking-tight max-w-4xl">
+            Where the forest becomes home
+          </h1>
+          <p className="body-lead text-parchment max-w-[560px] mt-5 mb-8">
+            Creekside camping, golf, a wood-fired sauna and a private lake, surrounded by Wells Gray Park.
           </p>
+          <SearchBar />
         </div>
       </section>
 
-      {/* ===================== ACCOMMODATIONS ===================== */}
       <section className="section-light py-20 md:py-28">
         <div className="container-content">
-          <div className="reveal mb-12 md:mb-16">
-            <p className="font-body text-ember text-xs font-semibold uppercase tracking-[0.2em] mb-3">
-              Where You'll Sleep
-            </p>
-            <h2 className="heading-h2 text-bark">Find Your<br />Spot in the Forest</h2>
+          <div className="md:flex items-end justify-between gap-10 mb-10 md:mb-12">
+            <h2 className="heading-h2">Find your spot in the forest</h2>
+            <Link href="/stay" className="btn-outline-dark mt-5 md:mt-0 shrink-0">See all nine ways to stay</Link>
           </div>
-
-          {/* Asymmetric grid — NOT equal 3 columns */}
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-4 md:gap-5">
-            {/* Large featured card */}
-            {accommodations.filter(a => a.size === 'large').map(acc => (
-              <div key={acc.id} className="md:col-span-3 reveal group relative overflow-hidden rounded-lg bg-bark h-[420px] md:h-[500px] cursor-pointer">
-                <Image
-                  src={acc.img}
-                  alt={acc.label}
-                  fill
-                  className="object-cover transition-transform duration-700 group-hover:scale-105"
-                  sizes="(max-width: 768px) 100vw, 60vw"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-bark/90 via-bark/30 to-transparent" />
-                <div className="absolute bottom-0 left-0 right-0 p-7">
-                  <p className="font-body text-xs text-ember font-semibold uppercase tracking-widest mb-2">
-                    From {acc.from}/night
-                  </p>
-                  <h3 className="font-display font-light text-parchment text-2xl mb-2">{acc.label}</h3>
-                  <p className="font-body text-sm text-parchment/70 leading-relaxed mb-5 max-w-[340px]">{acc.desc}</p>
-                  <Link href="/stay" className="btn-ember text-xs py-2">
-                    Reserve a Dome
-                  </Link>
+          <div className="grid gap-8 md:gap-6 md:grid-cols-12">
+            {stays.map((s, i) => (
+              <Link key={s.href} href={s.href} className={`group block ${i === 0 ? 'md:col-span-6' : 'md:col-span-3'}`}>
+                <div className="relative h-[300px] md:h-[440px] rounded-lg overflow-hidden">
+                  <Image src={s.img} alt={s.alt} fill sizes={i === 0 ? '(max-width: 768px) 100vw, 50vw' : '(max-width: 768px) 100vw, 40vw'}
+                    className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
                 </div>
-              </div>
+                <div className="flex items-baseline justify-between gap-3 mt-4">
+                  <h3 className="font-display text-xl group-hover:underline underline-offset-4">{s.name}</h3>
+                  <p className="font-body text-sm font-semibold text-rust shrink-0">${s.price} a night</p>
+                </div>
+                <p className="font-body text-stone text-base mt-1">{s.desc}</p>
+              </Link>
             ))}
-
-            {/* Small cards stacked */}
-            <div className="md:col-span-2 flex flex-col gap-4 md:gap-5">
-              {accommodations.filter(a => a.size === 'small').map((acc, i) => (
-                <div key={acc.id} className={`reveal group relative overflow-hidden rounded-lg bg-bark flex-1 h-[220px] md:h-auto cursor-pointer`} style={{ transitionDelay: `${i * 60}ms` }}>
-                  <Image
-                    src={acc.img}
-                    alt={acc.label}
-                    fill
-                    className="object-cover transition-transform duration-700 group-hover:scale-105"
-                    sizes="(max-width: 768px) 100vw, 40vw"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-bark/90 via-bark/20 to-transparent" />
-                  <div className="absolute bottom-0 left-0 right-0 p-5">
-                    <p className="font-body text-xs text-ember font-semibold uppercase tracking-widest mb-1">
-                      From {acc.from}/night
-                    </p>
-                    <h3 className="font-display font-light text-parchment text-lg mb-1">{acc.label}</h3>
-                    <p className="font-body text-xs text-parchment/70 leading-relaxed hidden md:block">{acc.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="text-center mt-10 reveal">
-            <Link href="/stay" className="btn-outline-dark">
-              View All Accommodations
-            </Link>
           </div>
         </div>
       </section>
 
-      {/* ===================== FEATURES / AMENITIES ===================== */}
       <section className="section-dark py-20 md:py-28">
         <div className="container-content">
-          <div className="reveal mb-14">
-            <p className="font-body text-ember text-xs font-semibold uppercase tracking-[0.2em] mb-3">
-              While You're Here
+          <h2 className="heading-h2 max-w-2xl mb-10 md:mb-14">Golf in the morning, the creek in the afternoon, the sauna at night</h2>
+          <div className="grid md:grid-cols-2 gap-x-6 gap-y-10">
+            <Activity img="/images/PXL_20250629_025242307-EDIT-scaled.jpg" alt="The barrel sauna beside the creek in evening light" name="Wood-fired sauna"
+              text="Book a private session by the creek. Heat up, then step into cold water." className="md:row-span-2" tall />
+            <Activity img="/images/golf-light.jpg" alt="Low sun across a fairway lined with tall spruce" name="Nine holes of golf"
+              text="An easy forest course with mountain views. Carts and clubs are here to rent." />
+            <Activity img="/images/lake.jpg" alt="Clouds reflected in the resort's swimming lake" name="Private lake"
+              text="Swim, float, or sit on the grass. It comes with your stay." />
+          </div>
+          <Link href="/play" className="btn-outline-parchment mt-12">See everything to do</Link>
+        </div>
+      </section>
+
+      <section className="relative bg-bark min-h-[80dvh] flex items-end overflow-hidden">
+        <Image src="/images/creek.jpg" alt="The creek running over boulders between green trees" fill sizes="100vw" className="object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-bark via-bark/50 to-transparent" />
+        <div className="container-content relative py-16 md:py-20">
+          <h2 className="heading-h2 max-w-2xl">Dawson Falls is 8 minutes from your campsite</h2>
+          <p className="body-lead text-parchment max-w-[560px] mt-4 mb-8">
+            Helmcken Falls, 141 metres high, is 20 minutes away. The road to the park goes past our gate.
+          </p>
+          <Link href="/explore" className="btn-ember">Plan your days</Link>
+        </div>
+      </section>
+
+      <section className="section-light py-20 md:py-28">
+        <div className="container-content grid md:grid-cols-2 gap-10 md:gap-16 items-center">
+          <div className="grid grid-cols-5 gap-3">
+            <div className="relative col-span-3 h-[300px] md:h-[440px] rounded-lg overflow-hidden">
+              <Image src="/images/461719795_10162000089565148_4909250211936855684_n.jpg" alt="A bride and four bridesmaids running across the golf course" fill sizes="(max-width: 768px) 60vw, 30vw" className="object-cover" />
+            </div>
+            <div className="relative col-span-2 h-[300px] md:h-[440px] rounded-lg overflow-hidden">
+              <Image src="/images/457303431_10161883687870148_8848637454076928890_n.jpg" alt="A couple in wedding clothes beside the creek" fill sizes="(max-width: 768px) 40vw, 20vw" className="object-cover" />
+            </div>
+          </div>
+          <div>
+            <h2 className="heading-h2">Get married here, and stay the weekend</h2>
+            <p className="body-lead text-stone mt-5 mb-7">
+              The timber gazebo seats 120 and looks over the golf course. Your guests can camp, or take a cabin or the dome, so nobody has to drive home.
             </p>
-            <h2 className="heading-h2 text-parchment">More Than a<br />Place to Sleep</h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 md:gap-10">
-            {features.map((f, i) => (
-              <div key={f.label} className="reveal flex gap-5" style={{ transitionDelay: `${i * 60}ms` }}>
-                <div className="w-10 h-10 rounded bg-moss/40 flex items-center justify-center shrink-0 mt-0.5">
-                  <f.Icon className="w-5 h-5 text-ember" aria-hidden="true" />
-                </div>
-                <div>
-                  <h3 className="font-display text-parchment text-lg mb-2">{f.label}</h3>
-                  <p className="font-body text-sm text-parchment/70 leading-relaxed">{f.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-14 reveal">
-            <Link href="/play" className="btn-ember">
-              Explore Activities
-            </Link>
+            <Link href="/venue" className="btn-ember">Plan your event</Link>
           </div>
         </div>
       </section>
 
-      {/* ===================== VILLAGE CTA (full-width) ===================== */}
+      <section className="section-forest py-20 md:py-24">
+        <div className="container-content grid md:grid-cols-2 gap-10 md:gap-16 items-center">
+          <div>
+            <h2 className="heading-h2">Come back every summer</h2>
+            <p className="body-lead text-parchment mt-5 mb-7">
+              The Seasonal Village is for remote workers, families and free spirits who want their own site from May to October, and neighbours they know.
+            </p>
+            <Link href="/seasonal-village" className="btn-outline-parchment">About the Seasonal Village</Link>
+          </div>
+          <div className="relative h-[300px] md:h-[400px] rounded-lg overflow-hidden">
+            <Image src="/images/PXL_20230924_013649576-scaled.jpg" alt="People around the fire inside the gazebo at dusk" fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" />
+          </div>
+        </div>
+      </section>
+
       <section className="section-light py-20 md:py-28">
         <div className="container-content">
-          <div className="md:grid md:grid-cols-5 gap-12 md:gap-16 items-center">
-            {/* Text — 3 cols */}
-            <div className="md:col-span-3 reveal">
-              <p className="font-body text-forest text-xs font-semibold uppercase tracking-[0.2em] mb-4">
-                Seasonal Village
-              </p>
-              <h2 className="heading-h2 text-bark mb-6">
-                Not Just a Campground.<br />A Culture.
-              </h2>
-              <p className="body-lead text-stone mb-6">
-                Canada's missing what many other places have: Village Life — where you return each season, where your kids know the neighbours, and where life feels rich with purpose.
-              </p>
-              <p className="font-body text-stone text-base leading-relaxed mb-8">
-                We're building a seasonal RV community for remote workers, families, and free spirits. Limited sites available.
-              </p>
-              <Link href="/seasonal-village" className="btn-ember">
-                Claim Your Seasonal Spot
-              </Link>
-            </div>
-
-            {/* Image — 2 cols */}
-            <div className="md:col-span-2 reveal mt-10 md:mt-0">
-              <div className="relative h-[340px] md:h-[420px] rounded-lg overflow-hidden">
-                <Image
-                  src="/images/PXL_20250629_025242307-EDIT-scaled.jpg"
-                  alt="Wells Gray Resort seasonal village community"
-                  fill
-                  className="object-cover"
-                  sizes="(max-width: 768px) 100vw, 40vw"
-                />
-                <div className="absolute inset-0 bg-forest/20" />
-              </div>
-            </div>
+          <figure className="max-w-4xl">
+            <blockquote className="font-display font-light text-2xl md:text-4xl leading-snug">
+              “Wonderful spot to bring the family! Awesome campsites, clean bathrooms and showers, awesome little lake. We will definitely be back.”
+            </blockquote>
+            <figcaption className="font-body text-stone mt-5">Kaycee Michelle</figcaption>
+          </figure>
+          <div className="grid md:grid-cols-2 gap-10 md:gap-16 mt-14 pt-10 border-t border-bark/15">
+            <Quote name="Carrie Neal">A little slice of paradise tucked into the mountains. The resort is well maintained and the amenities are great!</Quote>
+            <Quote name="Rob Tellier">What a Picture Perfect place to camp and/or golf at the same time! The setting is absolutely beautiful.</Quote>
           </div>
         </div>
       </section>
 
-      {/* ===================== WATERFALLS / EXPLORE HOOK ===================== */}
-      <section className="relative section-dark py-20 md:py-28 overflow-hidden">
-        <Image
-          src="/images/PXL_20230621_022025523.MP-EDIT-scaled.jpg"
-          alt="Wells Gray Provincial Park landscape"
-          fill
-          className="object-cover opacity-25"
-          sizes="100vw"
-        />
-        <div className="container-content relative z-10">
-          <div className="max-w-2xl reveal">
-            <p className="font-body text-ember text-xs font-semibold uppercase tracking-[0.2em] mb-4">
-              Wells Gray Provincial Park
-            </p>
-            <h2 className="heading-h2 text-parchment mb-6">
-              Step Outside.<br />One of Canada's Wildest Parks Begins Here.
-            </h2>
-            <p className="body-lead text-parchment/70 mb-8">
-              Helmcken Falls — one of Canada's highest waterfalls — is 30 minutes from your campsite. Spahats, Moul, and dozens more are all within reach. We're your basecamp.
-            </p>
-            <Link href="/explore" className="btn-ember">
-              Plan Your Adventure
-            </Link>
+      <section className="section-dark py-20 md:py-24">
+        <div className="container-content md:flex items-center justify-between gap-10">
+          <div>
+            <h2 className="heading-h2">Long weekends fill first</h2>
+            <p className="body-lead text-parchment/85 mt-3">Book with us directly. Cancel 30 days before you arrive for a full refund.</p>
           </div>
-        </div>
-      </section>
-
-      {/* ===================== VENUE TEASER ===================== */}
-      <section className="section-light py-20 md:py-24">
-        <div className="container-content">
-          <div className="md:grid md:grid-cols-2 gap-12 md:gap-16 items-center">
-            <div className="reveal order-2 md:order-1 relative h-[300px] md:h-[400px] rounded-lg overflow-hidden">
-              <Image
-                src="/images/461692343_10162000088875148_5722285476960156898_n.jpg"
-                alt="Wells Gray Resort wedding venue"
-                fill
-                className="object-cover"
-                sizes="(max-width: 768px) 100vw, 50vw"
-              />
-            </div>
-            <div className="reveal order-1 md:order-2">
-              <p className="font-body text-forest text-xs font-semibold uppercase tracking-[0.2em] mb-4">
-                Weddings &amp; Events
-              </p>
-              <h2 className="heading-h2 text-bark mb-5">
-                A Wild, Beautiful Place to Come Together
-              </h2>
-              <p className="body-lead text-stone mb-6">
-                Our forest-edge gazebo seats 120 people and overlooks the golf course and creek. Guests can stay on-site — no shuttle buses, no logistics headaches. Just gather, celebrate, and go to sleep under the trees.
-              </p>
-              <Link href="/venue" className="btn-outline-dark">
-                Plan Your Event Here
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ===================== TESTIMONIALS ===================== */}
-      <section className="section-light py-20 md:py-28">
-        <div className="container-content">
-          <div className="reveal mb-12 text-center">
-            <p className="font-body text-ember text-xs font-semibold uppercase tracking-[0.2em] mb-3">What Guests Say</p>
-            <h2 className="heading-h2 text-bark">Loved by Families,<br />Remembered for Years</h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
-            {[
-              {
-                quote: "Wonderful spot to bring the family! Awesome campsites, clean bathrooms and showers, awesome little lake. We will definitely be back.",
-                name: "Kaycee Michelle",
-              },
-              {
-                quote: "A little slice of paradise tucked into the mountains. The resort is well maintained and the amenities are great!",
-                name: "Carrie Neal",
-              },
-              {
-                quote: "What a Picture Perfect place to camp and/or golf at the same time! The setting is absolutely beautiful.",
-                name: "Rob Tellier",
-              },
-            ].map((t, i) => (
-              <div key={t.name} className="reveal p-7 border border-bark/10 rounded-lg flex flex-col" style={{ transitionDelay: `${i * 80}ms` }}>
-                <p className="font-body text-bark text-base leading-relaxed mb-6 flex-1">"{t.quote}"</p>
-                <p className="font-body text-xs font-semibold text-stone uppercase tracking-wider">— {t.name}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ===================== BOTTOM CTA ===================== */}
-      <section className="section-dark py-20 md:py-28">
-        <div className="container-content text-center">
-          <div className="reveal max-w-xl mx-auto">
-            <h2 className="heading-h2 text-parchment mb-5">
-              Ready to Find Your Spot?
-            </h2>
-            <p className="body-lead text-parchment/60 mb-8">
-              Summer sites fill fast — especially on long weekends. Book directly and skip the platform fees.
-            </p>
-            <Link href="/stay#book" className="btn-ember">
-              Reserve Your Site
-            </Link>
-          </div>
+          <Link href="/book" className="btn-ember mt-7 md:mt-0 shrink-0">Check your dates</Link>
         </div>
       </section>
     </>
+  )
+}
+
+function Activity({ img, alt, name, text, className = '', tall }: { img: string; alt: string; name: string; text: string; className?: string; tall?: boolean }) {
+  return (
+    <div className={`flex flex-col ${className}`}>
+      <div className={`relative rounded-lg overflow-hidden h-[260px] ${tall ? 'md:h-auto md:flex-1' : 'md:h-[270px]'}`}>
+        <Image src={img} alt={alt} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" />
+      </div>
+      <h3 className="font-display text-xl mt-4">{name}</h3>
+      <p className="font-body text-parchment/85 mt-1 max-w-prose">{text}</p>
+    </div>
+  )
+}
+
+function Quote({ name, children }: { name: string; children: React.ReactNode }) {
+  return (
+    <figure>
+      <blockquote className="font-body text-lg leading-relaxed">“{children}”</blockquote>
+      <figcaption className="font-body text-stone text-sm mt-3">{name}</figcaption>
+    </figure>
   )
 }

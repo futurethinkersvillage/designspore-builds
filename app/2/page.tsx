@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
-import RevealInit from '@/components/RevealInit'
 import { Crosshair, Flame, Waves, TreePine } from 'lucide-react'
 
 // ---------------------------------------------------------------------------
@@ -23,7 +22,7 @@ const accommodations = [
     id: 'dome',
     label: 'Glamping Dome',
     desc: 'A spacious geodesic dome with a queen bed and air conditioning, tucked beside the creek. Walls that let the forest in.',
-    from: '$129',
+    from: '$149',
     img: '/images/PXL_20240518_203127249-EDIT-scaled.jpg',
     size: 'large',
   },
@@ -39,7 +38,7 @@ const accommodations = [
     id: 'cabin',
     label: 'Forest Cabins',
     desc: 'Simple wooden sleeping cabins under the trees. Power, a double bed, and nothing between you and the forest.',
-    from: '$60',
+    from: '$70',
     img: '/images/PXL_20250504_163611703-EDIT-scaled.jpg',
     size: 'small',
   },
@@ -71,7 +70,6 @@ const features = [
 export default function HomeV2() {
   return (
     <>
-      <RevealInit />
 
       {/* ===================== HERO ===================== */}
       <section className="relative min-h-[100dvh] flex items-end section-dark overflow-hidden">
@@ -112,10 +110,10 @@ export default function HomeV2() {
               <em className="not-italic text-parchment/80">Becomes</em> Home
             </h1>
             <p className="body-lead text-parchment/70 max-w-[520px] mb-10">
-              Creekside camping, glamping domes, 9-hole golf, wood-fired sauna, and a private lake — all inside one of BC's wildest provincial parks.
+              Creekside camping, glamping domes, 9-hole golf, wood-fired sauna, and a private lake — surrounded by Wells Gray Park.
             </p>
             <div className="flex flex-wrap gap-4">
-              <Link href="/stay#book" className="btn-ember">
+              <Link href="/book" className="btn-ember">
                 Reserve Your Site
               </Link>
               <Link href="/stay" className="btn-outline-parchment">
@@ -380,7 +378,7 @@ export default function HomeV2() {
             <p className="body-lead text-parchment/60 mb-8">
               Summer sites fill fast — especially on long weekends. Book directly and skip the platform fees.
             </p>
-            <Link href="/stay#book" className="btn-ember">
+            <Link href="/book" className="btn-ember">
               Reserve Your Site
             </Link>
           </div>
