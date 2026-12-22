@@ -93,7 +93,7 @@ Schema changes go in `db/migrations/` and are applied by piping to `psql`. Re-ru
 ```bash
 npm run build     # always build locally first — a TS error kills the Coolify build quietly
 git push origin demo-wellsgrayresort
-curl "http://5.161.236.48:8000/api/v1/deploy?uuid=g477ovp8ozo9dn2hk9wdl968&force=true" \
+curl -X POST "http://5.161.236.48:8000/api/v1/deploy?uuid=g477ovp8ozo9dn2hk9wdl968&force=true" \
   -H "Authorization: Bearer COOLIFY_TOKEN"
 ```
 
