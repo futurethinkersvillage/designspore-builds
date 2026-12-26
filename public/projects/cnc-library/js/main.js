@@ -8,16 +8,16 @@ function shown() {
   const w = F.q.toLowerCase().split(/\s+/).filter(Boolean), L = cat.pieces.filter(p => (!F.group || p.group === F.group) && (!F.style || p.style === F.style) && (!F.sheets || (F.sheets === '1' ? p.sheets <= 1 : F.sheets === '2' ? p.sheets === 2 : F.sheets === '3' ? p.sheets >= 3 && p.sheets <= 5 : p.sheets > 5)) && (!F.only || (F.only === 'decor' ? p.decor : F.only === 'thin' ? p.t.some(t => t < 18) : p.t.every(t => t === 18))) && w.every(x => (p.title + ' ' + p.group + ' ' + (p.style || '') + ' ' + p.id).toLowerCase().includes(x)));
   const out = [], seen = new Map(); for (const p of L) { const key = keyOf(p); if (key) { const f = seen.get(key); if (f) { f.push(p); continue; } const a = [p]; seen.set(key, a); out.push(a); } else out.push([p]); } return [out, designs(L)];
 }
-function card(a) {
+function card(a, n = 0) {
   const k = keyOf(a[0]), last = p => p && a.find(x => x.kw === p.kw && x.kw), p = a.find(x => x.id === picks[k]) || last(cat.pieces.find(x => x.id === picks[k])) || a[0], st = p.kin ? a.filter(x => x.kw === p.kw) : a, sz = p.kin ? a.filter(x => x.style === p.style) : [], name = p.kin || p.title;
-  return `<article class="card" data-fam="${esc(k)}"><a href="#/${p.id}"><span class="pic">${p.nopic ? '' : `<img loading="lazy" decoding="async" width="480" height="400" src="data/t/${p.id}.webp?${p.h}" alt="${esc(p.title)}">`}</span><h3>${esc(name)}</h3></a><p>${dim(p.size)}<br>${plural(p.sheets, 'sheet')}${p.style ? `, ${p.style}` : ''}${p.held ? ', private' : ''}</p>${sz.length > 1 ? `<select class="size" aria-label="Size of ${esc(name)}">${sz.map(x => `<option value="${x.id}"${x === p ? ' selected' : ''}>${x.kw}</option>`).join('')}</select>` : ''}${st.length > 1 ? `<div class="styles" role="group" aria-label="Style">${st.map(x => `<button data-id="${x.id}" title="${x.style}" aria-label="${x.style}" aria-pressed="${x === p}">${SC[x.style]}</button>`).join('')}</div>` : ''}</article>`;
+  return `<article class="card" data-fam="${esc(k)}"><a href="#/${p.id}"><span class="pic">${p.nopic ? '' : `<img ${n < 10 ? 'fetchpriority="high"' : 'loading="lazy" decoding="async"'} width="480" height="400" src="data/t/${p.id}.webp?${p.h}" alt="${esc(p.title)}">`}</span><h3>${esc(name)}</h3></a><p>${dim(p.size)}<br>${plural(p.sheets, 'sheet')}${p.style ? `, ${p.style}` : ''}${p.held ? ', private' : ''}</p>${sz.length > 1 ? `<select class="size" aria-label="Size of ${esc(name)}">${sz.map(x => `<option value="${x.id}"${x === p ? ' selected' : ''}>${x.kw}</option>`).join('')}</select>` : ''}${st.length > 1 ? `<div class="styles" role="group" aria-label="Style">${st.map(x => `<button data-id="${x.id}" title="${x.style}" aria-label="${x.style}" aria-pressed="${x === p}">${SC[x.style]}</button>`).join('')}</div>` : ''}</article>`;
 }
 function pick(c, key, id) { picks[key] = id; c.outerHTML = card(shown()[0].find(x => keyOf(x[0]) === key)); }
 function grid() {
   const [L, n] = shown(), g = $('#grid'); $('#count').textContent = n === designs(cat.pieces) ? `${n} pieces` : `${n} of ${designs(cat.pieces)} pieces`;
   if (!L.length) { g.innerHTML = '<div class="none"><p>No piece fits these filters.</p><button class="btn alt" id="clear">Clear filters</button></div>'; return; }
   const by = new Map(); L.forEach(a => (by.get(a[0].group) || by.set(a[0].group, []).get(a[0].group)).push(a));
-  g.innerHTML = [...by].map(([k, v]) => `<section><div class="sec"><h2>${esc(k)}</h2><span>${designs(v.flat())}</span></div><div class="grid">${v.map(card).join('')}</div></section>`).join('');
+  let i = 0; g.innerHTML = [...by].map(([k, v]) => `<section><div class="sec"><h2>${esc(k)}</h2><span>${designs(v.flat())}</span></div><div class="grid">${v.map(a => card(a, i++)).join('')}</div></section>`).join('');
 }
 function library() {
   const opt = (v, t, c) => `<option value="${v}"${v === c ? ' selected' : ''}>${t}</option>`;

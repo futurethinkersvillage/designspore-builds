@@ -59,7 +59,7 @@ details summary{cursor:pointer;padding:8px 0;font-weight:600}details p,details l
  .piece-open .top .tag,.piece-open .top .home{display:none}
  #piece{display:block;height:auto}.stage{height:min(58svh,520px);position:sticky;top:0;z-index:4;border-bottom:1px solid var(--line)}.pane{border:0;overflow:visible;padding:16px 16px 90px}.tabs{margin:18px -16px 0;padding:0 16px;top:min(58svh,520px);gap:18px}.list th{position:static}
  .stage .gl{bottom:66px}.pose{bottom:8px}.pane h1{font-size:24px}
- .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}.card h3{font-size:15px}.bar{position:static}.find select{flex:1 1 0;min-width:0;padding:0 26px 0 10px;background-position:right 9px center;text-overflow:ellipsis}.find input[type=search]{max-width:none;flex-basis:100%}.count{margin-left:0;flex-basis:100%;font-size:14px}.sec h2{font-size:20px}}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}.card h3{font-size:15px}.card select.size{padding:0 20px 0 7px;background-position:right 7px center;letter-spacing:-.02em}.styles button{flex:0 1 30px;min-width:0}.bar{position:static}.find select{flex:1 1 0;min-width:0;padding:0 26px 0 10px;background-position:right 9px center;text-overflow:ellipsis}.find input[type=search]{max-width:none;flex-basis:100%}.count{margin-left:0;flex-basis:100%;font-size:14px}.sec h2{font-size:20px}}
 @media(max-height:560px) and (max-width:860px){.stage{position:relative;top:auto}.tabs{top:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(min-width:861px){html:has(.piece-open){scrollbar-gutter:auto}.piece-open{height:100dvh;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}.piece-open #piece{height:auto;min-height:0}}
