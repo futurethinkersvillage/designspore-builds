@@ -29,7 +29,7 @@ export function preview(L, s, color = () => '#dcbf92') {
   const G = sheetGeometry(L, s);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 ${SHEET[0] + 12} ${SHEET[1] + 12}" role="img"><rect class="sheet" width="${SHEET[0]}" height="${SHEET[1]}"/>` + G.map(o => `<g data-part="${o.q.part}"><title>${o.q.no}. ${o.q.name}</title><path class="cut" fill="${color(o.q)}" fill-rule="evenodd" d="${o.g.map(r => path(r)).join('')}"/>${(([x, y, r]) => `<text class="lab" x="${n2(x)}" y="${n2(SHEET[1] - y)}" font-size="${n2(Math.min(76, Math.max(26, r * 1.5)))}">${o.q.no}</text>`)(pole(o.g))}</g>`).join('') + '</svg>';
 }
-export function rows(parts, finish = q => q.c) { return pieceList(parts).map(q => { const m = minRect(q.g[0]); return { no: q.no, part: q.name, thickness: q.t, length: Math.round(m.L), width: Math.round(m.W), bit: q.b, finish: finish(q), edge: q.edge || '', area_m2: +(pieceArea(q.g) / 1e6).toFixed(4) }; }); }
+export function rows(parts, finish = q => q.c) { return pieceList(parts).map(q => { const m = minRect(q.g[0]); return { no: q.no, part: q.name, thickness: q.t, length: Math.round(m.L), width: Math.round(m.W), bit: q.b, finish: finish(q), edge: q.edge ? `${q.edge} ${q.edgeR} mm, both faces` : '', area_m2: +(pieceArea(q.g) / 1e6).toFixed(4) }; }); }
 export function csv(list, extra = []) { const k = Object.keys(list[0] || { part: '' }), q = v => /[",\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v; return [k.join(','), ...list.map(r => k.map(c => q(r[c])).join(',')), ...extra].join('\r\n'); }
 
 // Minimal ZIP writer (stored or deflated by the browser), so a whole cut pack is one download.

@@ -18,9 +18,9 @@ const words = (col, off) => { const o = new Int32Array(WD); for (let j = 0; j < 
 
 /** pieces: [{g: rings, t, ...}] -> {sheets: [{t, items: [{k, ang, dx, dy}], net, len}]}; turned part = rotate by ang (rad), then move. */
 export function nest(pieces, { gap = 14, grain = false } = {}) {
-  const out = [], byT = new Map(); pieces.forEach((p, k) => { const key = p.t; (byT.get(key) || byT.set(key, []).get(key)).push(k); });
-  for (const t of [...byT.keys()].sort((a, b) => b - a)) {
-    const ks = byT.get(t).map(k => ({ k, r: minRect(pieces[k].g[0]), a: Math.abs(area(pieces[k].g[0])) })).sort((p, q) => q.r.L * q.r.W - p.r.L * p.r.W), sheets = [], cache = new Map();
+  const out = [], byT = new Map(); pieces.forEach((p, k) => { const key = p.t + (p.s ? ' ' + p.s : ''); (byT.get(key) || byT.set(key, []).get(key)).push(k); });
+  for (const key of [...byT.keys()].sort((a, b) => parseFloat(b) - parseFloat(a))) {
+    const t = parseFloat(key), s0 = key.split(' ')[1] || '', ks = byT.get(key).map(k => ({ k, r: minRect(pieces[k].g[0]), a: Math.abs(area(pieces[k].g[0])) })).sort((p, q) => q.r.L * q.r.W - p.r.L * p.r.W), sheets = [], cache = new Map();
     for (const it of ks) {
       const g = pieces[it.k].g, sig = g.map(r => r.map((v, i) => Math.round((v - g[0][i & 1]) * 10)).join()).join('|');
       let V = cache.get(sig);
@@ -39,13 +39,13 @@ export function nest(pieces, { gap = 14, grain = false } = {}) {
           S.items.push({ k: it.k, ang: v.ang, dx: MARGIN + i * CELL - b[0], dy: MARGIN + j * CELL - b[1], x1: MARGIN + i * CELL + v.W }); done = true; }
       }
     }
-    for (const s of sheets) out.push({ t, items: s.items, net: s.items.reduce((a, i) => a + pieceArea(pieces[i.k].g), 0), len: Math.max(...s.items.map(i => i.x1 || 0)) });
+    for (const s of sheets) out.push({ t, ...(s0 ? { s: s0 } : {}), items: s.items, net: s.items.reduce((a, i) => a + pieceArea(pieces[i.k].g), 0), len: Math.max(...s.items.map(i => i.x1 || 0)) });
   }
   return { sheets: out };
 }
 /** Pieces list of a design: one entry for each separate cut piece. */
 export function pieceList(parts) {
-  const L = []; parts.forEach((p, pi) => { if (p.ghost) return; p.g.forEach((g, gi) => L.push({ g, t: p.t, b: p.b || 6.35, part: pi, gi, name: p.g.length > 1 ? `${p.n} ${gi + 1}` : p.n, c: p.c })); });
+  const L = []; parts.forEach((p, pi) => { if (p.ghost) return; p.g.forEach((g, gi) => L.push({ g, t: p.t, b: p.b || 6.35, part: pi, gi, s: p.s || '', name: p.g.length > 1 ? `${p.n} ${gi + 1}` : p.n, c: p.c, edge: p.edge, edgeR: p.edgeR })); });
   L.forEach((q, i) => q.no = i + 1); return L;
 }
 export const placed = (g, it) => { const c = Math.cos(it.ang), s = Math.sin(it.ang); return g.map(r => xf(r, c, s, it.dx, it.dy)); };

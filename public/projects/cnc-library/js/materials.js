@@ -6,7 +6,7 @@ export const PAINTS = { white: ['White', '#f2f0e8'], cream: ['Cream', '#ebe0cc']
 export const COMBOS = [['Birch + charcoal', 'wood:birch', 'paint:charcoal'], ['Walnut + cream', 'wood:walnut', 'paint:cream'], ['Oak + forest', 'wood:oak', 'paint:forest'], ['Birch + teal', 'wood:birch', 'paint:teal'], ['Ebony + ochre', 'stain:ebony', 'paint:ochre'], ['Cherry + indigo', 'wood:cherry', 'paint:indigo'], ['Bamboo + sage', 'wood:bamboo', 'paint:sage'], ['White + oak', 'paint:white', 'wood:oak']];
 const FROM = { birch: 'wood:birch', walnut: 'wood:walnut', oak_light: 'wood:oak', natural: 'wood:bamboo', oat: 'paint:linen' };
 export const defaultFinish = c => FROM[c] || (PAINTS[c] ? 'paint:' + c : c === 'brass' || c === 'steel' || c === 'mirror' ? 'paint:sand' : /^#/.test(c) ? 'paint:' + c : 'wood:birch');
-export const finishName = f => { const [k, v] = f.split(':'); return k === 'wood' ? WOODS[v] + ' plywood' : k === 'stain' ? STAINS[v][0] + ' stain on birch' : (PAINTS[v]?.[0] || v) + ' paint'; };
+export const finishName = f => { const [k, v] = f.split(':'); return k === 'clear' ? 'Clear acrylic, tinted' : k === 'wood' ? WOODS[v] + ' plywood' : k === 'stain' ? STAINS[v][0] + ' stain on birch' : (PAINTS[v]?.[0] || v) + ' paint'; };
 export const swatch = f => { const [k, v] = f.split(':'); return k === 'wood' ? `center/160px url(tex/${v}.webp)` : k === 'stain' ? `linear-gradient(${STAINS[v][1]}cc,${STAINS[v][1]}cc),center/160px url(tex/birch.webp)` : PAINTS[v]?.[1] || v; };
 export const flatColor = f => { const [k, v] = f.split(':'); return k === 'wood' ? { birch: '#e3ca9e', oak: '#ca9863', walnut: '#664834', cherry: '#d08f5f', bamboo: '#d2ad80', teak: '#a3754b', okoume: '#ba8b6a', blackoak: '#3a332f' }[v] : k === 'stain' ? STAINS[v][1] : PAINTS[v]?.[1] || v; };
 
@@ -20,6 +20,7 @@ export function faceMaterial(f) {
   if (cache.has(f)) return cache.get(f); const [k, v] = f.split(':'); let m;
   if (k === 'wood') m = new THREE.MeshPhysicalMaterial({ map: tex(v, true), normalMap: tex(v + '_n'), roughnessMap: tex(v + '_r'), roughness: .95, normalScale: new THREE.Vector2(.9, .9), clearcoat: .12, clearcoatRoughness: .5 });
   else if (k === 'stain') { const c = new THREE.Color(STAINS[v][1]), b = new THREE.Color('#e3ca9e'); m = new THREE.MeshPhysicalMaterial({ map: tex('oak', true), color: new THREE.Color(Math.min(1.4, c.r / .59), Math.min(1.4, c.g / .31), Math.min(1.4, c.b / .125)), normalMap: tex('oak_n'), roughnessMap: tex('oak_r'), roughness: .9, clearcoat: .15, clearcoatRoughness: .45 }); }
+  else if (k === 'clear') m = new THREE.MeshPhysicalMaterial({ color: v, roughness: .12, transparent: true, opacity: .55, side: THREE.DoubleSide, depthWrite: false, clearcoat: .6 });
   else m = new THREE.MeshPhysicalMaterial({ color: PAINTS[v]?.[1] || v, roughness: .62, normalMap: tex('oak_n'), normalScale: new THREE.Vector2(.22, .22), roughnessMap: null, clearcoat: .05, clearcoatRoughness: .6 });
   cache.set(f, m); return m;
 }
@@ -29,7 +30,7 @@ function plyCanvas(t) {
   return c;
 }
 export function edgeMaterial(f, t, bare) {
-  const [k, v] = f.split(':'), painted = k === 'paint' && !bare; if (painted) return faceMaterial(f); const dark = k === 'wood' && (v === 'walnut' || v === 'blackoak') ? '#b9977c' : k === 'stain' && !bare ? STAINS[v][1] : '#ffffff', key = `e:${t}:${dark}`;
+  const [k, v] = f.split(':'), painted = k === 'clear' || k === 'paint' && !bare; if (painted) return faceMaterial(f); const dark = k === 'wood' && (v === 'walnut' || v === 'blackoak') ? '#b9977c' : k === 'stain' && !bare ? STAINS[v][1] : '#ffffff', key = `e:${t}:${dark}`;
   if (!cache.has(key)) { const tk = 'ec:' + t; if (!cache.has(tk)) { const q = new THREE.CanvasTexture(plyCanvas(t)); q.wrapS = THREE.RepeatWrapping; q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = 8; cache.set(tk, q); } cache.set(key, new THREE.MeshStandardMaterial({ map: cache.get(tk), color: dark, roughness: .72 })); }
   return cache.get(key);
 }
