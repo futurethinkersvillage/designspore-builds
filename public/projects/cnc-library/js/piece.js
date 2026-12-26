@@ -6,7 +6,7 @@ import { pieceList, SHEET } from './nest.js';
 import { pieceArea, pole } from './geom.js';
 import { WOODS, STAINS, PAINTS, COMBOS, defaultFinish, finishName, swatch, flatColor } from './materials.js';
 import { compose, custom, cutRings, MOTIFS, EDGES } from './shape.js';
-import { esc, plural, dim, save } from './util.js';
+import { esc, plural, dim, save, bitName } from './util.js';
 const $ = (s, e = document) => e.querySelector(s);
 let S = null, viewer = null, el, cat, token = 0;
 
@@ -25,14 +25,15 @@ function decode() { const f = { groups: {}, bare: true, sel: { deco: {}, edge: '
 
 export function close() { token++; if (S) S = null; viewer?.clear(); if (viewer) viewer.data = null; }
 export async function open(root, p, c) {
-  el = root; cat = c; const my = ++token, sib = p.fam ? cat.pieces.filter(x => x.fam === p.fam) : [], f = decode();
+  el = root; cat = c; const my = ++token, sib = p.fam ? cat.pieces.filter(x => x.fam === p.fam) : [], sizes = p.kin ? cat.pieces.filter(x => x.kin === p.kin && x.style === p.style) : [], f = decode();
   if (!viewer || !el.contains(viewer.r.domElement)) {
     el.innerHTML = `<section class="stage" aria-label="3D model"><div class="gl"></div><div class="wait" id="wait">Loading the model</div><div class="tip" id="tip" hidden></div><button class="fit" id="fit">Reset view</button><div class="pose"><input type="range" id="pose" min="0" max="2" step="0.005" value="0" aria-label="Assembled, exploded, flat on sheets"><div><button data-t="0">Assembled</button><button data-t="1">Exploded</button><button data-t="2">On sheets</button></div></div></section><section class="pane" id="pane"></section>`;
     viewer = new Viewer($('.gl', el)); window.__viewer = viewer; const sl = $('#pose'); sl.oninput = () => { cancelAnimationFrame(viewer.an); viewer.pose(+sl.value); mark(+sl.value); }; viewer.onpose = t => { sl.value = t; mark(t); }; $('.pose div').onclick = e => { const b = e.target.closest('button'); if (b) viewer.to(+b.dataset.t); }; $('#fit').onclick = () => viewer.home(); viewer.onpick = i => pickPart(i);
   }
   $('#wait').hidden = false; $('#wait').textContent = 'Loading the model'; $('#tip').hidden = true; viewer.clear(); viewer.data = null; viewer.draw();
   const pane = $('#pane'); pane.scrollTop = 0;
-  pane.innerHTML = `<a class="back" href="#/">Back to the library</a><h1>${esc(p.title)}</h1><p class="doc" id="doc"></p><dl class="facts"><div><dt>Size (W x D x H)</dt><dd>${dim(p.size)}</dd></div><div><dt>Sheets 2440 x 1220</dt><dd id="fs">${p.sheets}, ${p.use}% used</dd></div><div><dt>Cut parts</dt><dd>${p.parts}</dd></div><div><dt>${p.s ? 'Plywood + acrylic' : 'Plywood'}</dt><dd id="ft">${p.t.join(' + ')} mm</dd></div></dl>${sib.length > 1 ? `<div class="stylebar"><div class="chips" role="group" aria-label="Style">${sib.map(x => `<a class="chip" style="text-decoration:none" aria-pressed="${x === p}" href="#/${x.id}">${x.style}</a>`).join('')}</div></div>` : ''}<div class="tabs" role="tablist">${[['look', 'Materials'], ['decor', 'Pattern'], ['cut', 'Cut files'], ['parts', 'Parts']].map(([k, n]) => `<button role="tab" data-k="${k}" aria-selected="false">${n}</button>`).join('')}</div><div class="tab" id="tab" role="tabpanel"></div>`;
+  pane.innerHTML = `<a class="back" href="#/">Back to the library</a><h1>${esc(p.title)}</h1><p class="doc" id="doc"></p><dl class="facts"><div><dt>Size (W x D x H)</dt><dd>${dim(p.size)}</dd></div><div><dt>Sheets 2440 x 1220</dt><dd id="fs">${p.sheets}, ${p.use}% used</dd></div><div><dt>Cut parts</dt><dd>${p.parts}</dd></div><div><dt>${p.s ? 'Plywood + acrylic' : 'Plywood'}</dt><dd id="ft">${p.t.join(' + ')} mm</dd></div><div class="wide"><dt>Router bit</dt><dd id="fb">${p.b.map(bitName).join(' and ')}</dd></div></dl>${sizes.length > 1 ? `<label class="sizes"><span>Size</span><select id="size">${sizes.map(x => `<option value="${x.id}"${x === p ? ' selected' : ''}>${x.kw}</option>`).join('')}</select></label>` : ''}${sib.length > 1 ? `<div class="stylebar"><div class="chips" role="group" aria-label="Style">${sib.map(x => `<a class="chip" style="text-decoration:none" aria-pressed="${x === p}" href="#/${x.id}">${x.style}</a>`).join('')}</div></div>` : ''}<div class="tabs" role="tablist">${[['look', 'Materials'], ['decor', 'Pattern'], ['cut', 'Cut files'], ['parts', 'Parts']].map(([k, n]) => `<button role="tab" data-k="${k}" aria-selected="false">${n}</button>`).join('')}</div><div class="tab" id="tab" role="tabpanel"></div>`;
+  if (sizes.length > 1) $('#size').onchange = e => { location.hash = '#/' + e.target.value; };
   let d; try { const r = await fetch(`data/p/${p.id}.json?${p.h}`); if (!r.ok) throw 0; d = await r.json(); } catch { if (my === token) $('#wait').textContent = 'The model did not load. Check the connection and open the piece again.'; return; }
   if (my !== token) return; S = { p, d, fin: f, scope: 'all', tab: S?.tab || 'look', sel: f.sel }; S.nest0 = nestOf(d.nest); await fixSel(); if (my !== token) return; try { await use(); } catch (x) { console.warn(x); S.sel = blank(); await use(); } if (my !== token) return;
   $('#doc').textContent = d.doc; $('#doc').hidden = !d.doc; viewer.bare = f.bare; viewer.t = 0; $('#pose').value = 0; mark(0); viewer.load(data(), finish); $('#wait').hidden = true;
@@ -79,14 +80,13 @@ async function decor() {
   T.onclick = async e => { const b = e.target.closest('button'); if (!b) return; const g = b.closest('[data-g]'); if (g) { if (b.dataset.v) x.deco[g.dataset.g] = b.dataset.v; else delete x.deco[g.dataset.g]; } else x.edge = b.dataset.e; for (const q of b.parentElement.children) q.setAttribute('aria-pressed', q === b); await change(); };
 }
 const useOf = n => Math.round(n.sheets.reduce((a, s) => a + s.net, 0) / (n.sheets.length * SHEET[0] * SHEET[1]) * 100);
-function sheetFacts() { $('#fs').textContent = `${S.nest.sheets.length}, ${useOf(S.nest)}% used`; $('#ft').textContent = [...new Set(S.L.map(q => q.t))].sort((a, b) => b - a).join(' + ') + ' mm'; }
+function sheetFacts() { $('#fs').textContent = `${S.nest.sheets.length}, ${useOf(S.nest)}% used`; $('#ft').textContent = [...new Set(S.L.map(q => q.t))].sort((a, b) => b - a).join(' + ') + ' mm'; $('#fb').textContent = [...new Set(S.L.map(q => q.b))].sort((a, b) => b - a).map(bitName).join(' and '); }
 
 // ---- Cut files
 async function exact() { const s = S; if (s.exact) return s.exact; const x = s.sel, f = fitted(x); return s.exact = pieceList(compose(await source(s), x.edge || Object.values(x.deco).some(Boolean) ? await patterns(s) : null, f ? await moves(s) : null, x)); }
 const tag = () => { const x = S.sel; return [...Object.entries(x.deco).filter(q => q[1]).map(([g, m]) => `${g}-${m}`), x.edge && 'edge-' + x.edge, ...Object.values(x.t).map(v => 'sheet' + String(v).replace('.', '-')), x.bit !== 6.35 && `bit${x.bit}`].filter(Boolean).join('_'); };
 const base = () => S.p.id + (tag() ? '_' + tag() : ''), sheetName = (s, i) => `${base()}_sheet${i + 1}_${String(s.t).replace('.', '-')}mm${s.s ? '_' + s.s : ''}`;
 const finCol = q => finishName(finish(q.part));
-const bitName = b => b === 3.175 ? '3.175 mm (1/8")' : b === 6.35 ? '6.35 mm (1/4")' : b + ' mm';
 function fileNote() { return `${[...new Set(S.L.map(q => q.b))].sort((a, b) => a - b).map(bitName).join(' and ')} bit`; }
 const patternText = () => { const x = S.sel, o = Object.entries(x.deco).filter(q => q[1]).map(([g, m]) => `Pattern, ${S.V.groups.find(q => q.key === g).name.toLowerCase()}: ${MOTIFS[m]}`); if (x.edge) o.push(`Edge profile: ${EDGES[x.edge]}, both faces, parts ${S.L.filter(q => q.edge).map(q => q.no).join(', ')} (layer ROUNDOVER)`); return o; };
 export function readme() {
