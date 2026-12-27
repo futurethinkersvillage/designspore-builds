@@ -1,30 +1,13 @@
 import type { Metadata } from 'next'
-import { Fraunces, Plus_Jakarta_Sans, Outfit } from 'next/font/google'
+import localFont from 'next/font/local'
 import './globals.css'
 import Nav from '@/components/Nav'
 import Footer from '@/components/Footer'
 
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  variable: '--font-fraunces',
-  display: 'swap',
-  weight: ['300', '400', '700'],
-})
-
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  variable: '--font-plus-jakarta',
-  display: 'swap',
-  weight: ['400', '500', '600', '700'],
-})
-
-const outfit = Outfit({
-  subsets: ['latin'],
-  variable: '--font-outfit',
-  preload: false,
-  display: 'swap',
-  weight: ['300', '400', '500', '600', '700'],
-})
+// Variable font files (SIL Open Font License), kept here so that a build never waits for Google.
+const fraunces = localFont({ src: './fonts/fraunces.woff2', variable: '--font-fraunces', display: 'swap', weight: '300 700', adjustFontFallback: 'Times New Roman' })
+const plusJakarta = localFont({ src: './fonts/plus-jakarta-sans.woff2', variable: '--font-plus-jakarta', display: 'swap', weight: '400 700' })
+const outfit = localFont({ src: './fonts/outfit.woff2', variable: '--font-outfit', display: 'swap', weight: '300 700', preload: false })
 
 // Staging must stay out of search results. Set SITE_LIVE=1 on the real domain.
 const live = process.env.SITE_LIVE === '1'
