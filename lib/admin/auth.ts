@@ -1,17 +1,15 @@
 import 'server-only'
-import { createHash, randomBytes } from 'crypto'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { query } from '@/lib/db'
 import { sendMail } from '@/lib/mail'
 import { siteUrl } from '@/lib/pay/stripe'
+import { hash, newToken } from '@/lib/token'
 
 export interface Staff { id: string; name: string; role: 'front_desk' | 'manager' | 'owner' }
 
 const COOKIE = 'wgr_staff'
 const SESSION_DAYS = 30
-const hash = (t: string) => createHash('sha256').update(t).digest('hex')
-const newToken = () => randomBytes(32).toString('base64url')
 
 /** Mails a sign-in link to someone on the staff list. Tells the caller nothing, on purpose. */
 export async function sendSignInLink(email: string): Promise<void> {
@@ -55,3 +53,5 @@ export async function requireStaff(): Promise<Staff> {
 }
 
 export const canRefund = (s: Staff) => s.role !== 'front_desk'
+/** Prices, settings, memberships and credits. */
+export const canManage = canRefund

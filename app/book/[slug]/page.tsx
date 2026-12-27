@@ -8,7 +8,8 @@ import { siteMap } from '@/lib/booking/map-data'
 import { firstBookableNight, longDate, resortToday } from '@/lib/booking/season'
 import { readInt, readTrip, tripQuery, type Query } from '@/lib/booking/trip'
 import type { SiteRow } from '@/lib/booking/types'
-import Notice, { CantCheck } from '@/components/booking/Notice'
+import { opensLater } from '@/lib/members/offer'
+import Notice, { CantCheck, NotOpen } from '@/components/booking/Notice'
 import StayPicker from '@/components/booking/StayPicker'
 import Steps from '@/components/booking/Steps'
 import TripBar from '@/components/booking/TripBar'
@@ -22,8 +23,9 @@ export default async function StayPage({ params, searchParams }: { params: { slu
   const cat = findCategory(params.slug)
   if (!cat) notFound()
   const trip = readTrip(searchParams)
+  const opens = trip.from ? await opensLater(trip.from) : null
   const [live, map] = await Promise.all([
-    trip.from && trip.to ? getLive(trip.from, trip.to) : null,
+    trip.from && trip.to && !opens ? getLive(trip.from, trip.to) : null,
     cat.sites.length ? siteMap() : null,
   ])
 
@@ -58,7 +60,7 @@ export default async function StayPage({ params, searchParams }: { params: { slu
 
         {!trip.from ? (
           <Notice title="Choose your dates">Set your arrival and departure above. Then we will show you what is free.</Notice>
-        ) : !live ? <CantCheck /> : tooMany ? (
+        ) : opens ? <NotOpen day={opens} /> : !live ? <CantCheck /> : tooMany ? (
           <Notice title={`This stay is for up to ${cat.maxGuests} guests`}>Change the number of guests above, or choose a different stay.</Notice>
         ) : !open ? (
           <Notice title={closed ? 'We are closed on those dates' : 'Booked on those dates'}>

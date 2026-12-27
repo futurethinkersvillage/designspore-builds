@@ -5,6 +5,7 @@ import { testDb } from '../../../scripts/test-db.mjs'
 import { getSession } from '../../pay/stripe'
 import { CATEGORIES, findCategory } from '../catalog'
 import type { Guest } from '../guest'
+import { forgetSettings, saveSetting } from '../../settings'
 import { createHold, settle, type Choice } from '../reserve'
 import { SITE_ITEMS } from '../site-items'
 
@@ -15,7 +16,7 @@ export let db: any, stripe: any
 export const STAFF_ID = '00000000-0000-4000-8000-000000000001'
 export const mails: any[] = []
 /** Tests change these to break the mail service or to sell out an item. */
-export const world: { mailDown: boolean; checkfront: Record<string, any> } = { mailDown: false, checkfront: {} }
+export const world: { mailDown: boolean; checkfront: Record<string, any>; bookings: any[] } = { mailDown: false, checkfront: {}, bookings: [] }
 const realFetch = globalThis.fetch
 
 export const guest: Guest = { name: 'Test Guest', email: 'guest@example.com', phone: '2505550100', rig: 'Motorhome', lengthFt: 30, notes: '' }
@@ -34,6 +35,7 @@ export const hold = async (c: Choice, g = guest) => {
 }
 export const pay = async (h: { session: string }) => { stripe.pay(h.session); await settle(await getSession(h.session)) }
 export const one = async (sql: string, p: unknown[] = []) => (await db.query(sql, p)).rows[0]
+export const set: (...a: Parameters<typeof saveSetting> extends [string, ...infer R] ? R : never) => Promise<void> = (k, v) => saveSetting(STAFF_ID, k, v as never)
 export const lapse = () => db.query(`UPDATE reservations SET held_until = now() - interval '1 minute' WHERE status = 'held'`)
 
 before(async () => {
@@ -47,7 +49,12 @@ before(async () => {
   globalThis.fetch = (async (u: any, init: any) => {
     const url = String(u)
     if (url.startsWith(stripe.url)) return realFetch(u, init)
-    if (url.includes('checkfront.com')) { assert.equal(init.method, 'GET'); return Response.json({ items: world.checkfront }) }
+    if (url.includes('checkfront.com')) { assert.equal(init.method, 'GET'); 
+      const one = /\/booking\/(\w+)$/.exec(url)?.[1]
+      if (one) return Response.json({ booking: world.bookings.find(b => b.id === one) })
+      if (url.includes('/booking?')) return Response.json({ request: { pages: 1 }, 'booking/index': Object.fromEntries(world.bookings.map((b, i) => [i, { booking_id: b.id, code: b.id, status_id: b.status_id, date_desc: b.words ?? '' }])) })
+      return Response.json({ items: world.checkfront })
+    }
     if (url.includes('resend.com')) { if (world.mailDown) return new Response('', { status: 500 }); mails.push(JSON.parse(init.body)); return Response.json({}) }
     throw new Error(`unexpected request to ${url}`)
   }) as typeof fetch
@@ -55,8 +62,12 @@ before(async () => {
 after(() => { stripe.close(); globalThis.fetch = realFetch })
 
 beforeEach(async () => {
-  await db.exec('TRUNCATE payments, reservation_units, reservations, unit_blocks, guests CASCADE')
-  mails.length = 0; world.mailDown = false
+  // The cascade also empties the ledger, so the house accounts go back in.
+  await db.exec(`TRUNCATE payments, reservation_units, reservations, unit_blocks, guests, ledger_transactions CASCADE;
+    INSERT INTO ledger_accounts (account_type, denomination) SELECT t, d FROM unnest(ARRAY['house_issuance','house_redemption']) t, unnest(ARRAY['cents','nights','rounds','sessions']) d;
+    DELETE FROM settings; DELETE FROM price_periods; DELETE FROM perks; DELETE FROM audit_log`)
+  forgetSettings()
+  mails.length = 0; world.mailDown = false; world.bookings = []
   process.env.PAYMENTS = 'test'; process.env.STRIPE_SECRET_KEY = 'sk_test_x'
   world.checkfront = Object.fromEntries([
     ...CATEGORIES.flatMap(c => c.options.map(o => [o.item, 5] as const)), ...Object.values(SITE_ITEMS).map(i => [i, 1] as const),

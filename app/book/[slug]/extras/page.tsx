@@ -20,7 +20,7 @@ export default async function ExtrasPage({ params, searchParams }: { params: { s
       <TripBar key={tripQuery(c.trip)} trip={c.trip} action={`/book/${c.cat.slug}`} />
       <div className="container-content py-8 md:py-12">
         <Steps now="Extras" />
-        {c.problem ? <Problem kind={c.problem} back={back} /> : (
+        {c.problem ? <Problem kind={c.problem} back={back} opens={'opens' in c ? c.opens : undefined} /> : (
           <>
             <h1 className="heading-h2">{animalLimits(c.cat.slug).pets ? 'Add golf, a sauna or your dog' : 'Add golf or a sauna'}</h1>
             <p className="body-lead text-parchment/85 mt-3 mb-10 max-w-prose">Reserve them now with your stay, or skip this step.</p>

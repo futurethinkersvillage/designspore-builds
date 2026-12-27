@@ -10,14 +10,14 @@ export const one = (q: Search, k: string) => { const v = q[k]; return (Array.isA
 /** The bar, the result of the last button, and the page. */
 export function Desk({ staff, q, children }: { staff: Staff; q: Search; children: React.ReactNode }) {
   const own = paymentsMode() !== 'off'
-  const links = [['/admin', 'Today'], ...(own ? [['/admin/find', 'Find'], ['/admin/new', 'New booking'], ['/admin/closed', 'Closed']] : [])]
+  const links = [['/admin', 'Today'], ...(own ? [['/admin/find', 'Find'], ['/admin/new', 'New booking']] : []), ['/admin/members', 'Members'], ['/admin/more', 'More']]
   const [ok, problem] = [one(q, 'ok'), one(q, 'problem')]
   return (
     <>
       <header className="bg-navy text-parchment">
         <div className="container-content py-2 flex flex-wrap items-center gap-x-6">
           <p className="font-display text-lg">Resort desk</p>
-          <nav aria-label="Desk" className="order-last md:order-none w-full md:w-auto flex gap-x-5">
+          <nav aria-label="Desk" className="order-last md:order-none w-full md:w-auto flex gap-x-5 overflow-x-auto whitespace-nowrap">
             {links.map(([href, label]) => <Link key={href} href={href} className="min-h-[44px] inline-flex items-center underline-offset-4 hover:underline">{label}</Link>)}
           </nav>
           <form action={signOut} className="ml-auto"><button className="min-h-[44px] text-sm underline-offset-4 hover:underline">Sign out<span className="hidden md:inline"> {staff.name}</span></button></form>

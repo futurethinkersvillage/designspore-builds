@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { requireStaff } from '@/lib/admin/auth'
+import { usesOwn } from '@/lib/booking/checkfront'
 import { checkfrontDay } from '@/lib/admin/checkfront-bookings'
 import { needsAttention, ourDay } from '@/lib/admin/desk'
 import { dollars } from '@/lib/booking/reserve'
@@ -15,9 +16,11 @@ export default async function Today({ searchParams: q }: { searchParams: Search 
   const today = resortToday()
   const asked = one(q, 'day')
   const day = isIsoDate(asked) ? asked : today
+  const left = await usesOwn()
   const [ours, theirs, attention] = await Promise.all([
+
     ourDay(day),
-    checkfrontDay(day).catch(err => { console.error('[desk] Checkfront day failed:', err instanceof Error ? err.message : err); return null }),
+    left ? [] : checkfrontDay(day).catch(err => { console.error('[desk] Checkfront day failed:', err instanceof Error ? err.message : err); return null }),
     needsAttention(),
   ])
   const rows: Row[] = [

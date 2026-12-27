@@ -5,10 +5,12 @@ import { EQUIPMENT_LABELS } from '@/lib/booking/types'
 
 const input = 'w-full min-h-[48px] px-4 py-3 bg-white border border-bark/40 rounded text-bark font-body text-base focus:border-rust outline-none'
 
-interface Props { slug: string; query: string; total: number; dueText: string; restText: string | null; policy: string; rv: boolean }
+interface Props { slug: string; query: string; total: number; dueText: string; restText: string | null; policy: string; rv: boolean
+  /** The signed-in guest. */
+  known?: { name: string; email: string; phone: string }; nothingDue?: boolean }
 
 /** Guest details, then Stripe's payment page. */
-export default function PayForm({ slug, query, total, dueText, restText, policy, rv }: Props) {
+export default function PayForm({ slug, query, total, dueText, restText, policy, rv, known, nothingDue = false }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [paid, setPaid] = useState<string | null>(null)
@@ -45,9 +47,9 @@ export default function PayForm({ slug, query, total, dueText, restText, policy,
 
   return (
     <form onSubmit={submit} className="on-light space-y-4">
-      <Label text="Name"><input name="name" required maxLength={100} autoComplete="name" className={input} /></Label>
-      <Label text="Email"><input name="email" type="email" required maxLength={200} autoComplete="email" className={input} /></Label>
-      <Label text="Phone"><input name="phone" type="tel" required maxLength={40} autoComplete="tel" className={input} /></Label>
+      <Label text="Name"><input name="name" required maxLength={100} autoComplete="name" defaultValue={known?.name} className={input} /></Label>
+      <Label text="Email"><input name="email" type="email" required maxLength={200} autoComplete="email" defaultValue={known?.email} className={input} /></Label>
+      <Label text="Phone"><input name="phone" type="tel" required maxLength={40} autoComplete="tel" defaultValue={known?.phone} className={input} /></Label>
       {rv && (
         <div className="grid grid-cols-2 gap-3">
           <Label text="RV type">
@@ -67,8 +69,8 @@ export default function PayForm({ slug, query, total, dueText, restText, policy,
           {error}{paid && <> <a href={paid} className="underline">See your reservation</a>. To book one more, press the button again.</>}
         </p>
       )}
-      <button type="submit" disabled={busy} className="btn-ember w-full justify-center min-h-[52px] text-base disabled:opacity-70">{busy ? 'Opening the payment page…' : `Pay ${dueText}`}</button>
-      <p className="font-body text-sm text-bark/80">{restText ?? 'You pay in full, because you arrive in less than 30 days.'} Stripe takes your card details. We hold your spot for 30 minutes while you pay.</p>
+      <button type="submit" disabled={busy} className="btn-ember w-full justify-center min-h-[52px] text-base disabled:opacity-70">{busy ? (nothingDue ? 'One moment…' : 'Opening the payment page…') : nothingDue ? 'Reserve' : `Pay ${dueText}`}</button>
+      {nothingDue ? <p className="font-body text-sm text-bark/80">There is nothing left to pay for this stay.</p> : <p className="font-body text-sm text-bark/80">{restText ?? 'You pay in full, because you arrive in less than 30 days.'} Stripe takes your card details. We hold your spot for 30 minutes while you pay.</p>}
     </form>
   )
 }

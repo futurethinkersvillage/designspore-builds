@@ -44,7 +44,7 @@ export default function Nav() {
   }, [open])
 
   if (pathname === '/intelligence-report') return null
-  const solid = scrolled || open || pathname.startsWith('/book')
+  const solid = scrolled || open || /^\/(book|member)/.test(pathname)
 
   // The staff pages have their own bar.
   if (pathname.startsWith('/admin')) return null
@@ -84,7 +84,8 @@ export default function Nav() {
           {links.map(({ href, label }) => (
             <Link key={href} href={href} onClick={() => setOpen(false)} className="font-display text-parchment text-3xl py-3 border-b border-parchment/15">{label}</Link>
           ))}
-          <a href={PHONE_HREF} className="font-body text-parchment text-lg mt-8">Call {PHONE}</a>
+          <Link href="/member" onClick={() => setOpen(false)} className="font-body text-parchment text-lg mt-8">Your account</Link>
+          <a href={PHONE_HREF} className="font-body text-parchment text-lg mt-5">Call {PHONE}</a>
         </nav>
       </div>
     </>

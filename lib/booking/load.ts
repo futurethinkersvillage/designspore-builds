@@ -1,13 +1,14 @@
 import 'server-only'
 import { allExtras, findCategory } from './catalog'
 import { getLive } from './checkfront'
+import { opensLater } from '@/lib/members/offer'
 import { readAnimals, readExtras, readInt, readTrip, type Query } from './trip'
 
 /**
  * Re-checks a guest's choices against live data. The extras and review pages
  * both use it, so an old or edited link can never show a stay that is gone.
  */
-export async function loadChoice(slug: string, q: Query) {
+export async function loadChoice(slug: string, q: Query, staff = false) {
   const cat = findCategory(slug)
   if (!cat) return null
   const trip = readTrip(q)
@@ -16,6 +17,8 @@ export async function loadChoice(slug: string, q: Query) {
   const base = { cat, trip, option, animals: readAnimals(q, slug), site: site && cat.sites.includes(site) ? site : null }
   if (!trip.from || !trip.to) return { ...base, problem: 'dates' as const }
 
+  const opens = staff ? null : await opensLater(trip.from)
+  if (opens) return { ...base, problem: 'not-open' as const, opens }
   const live = await getLive(trip.from, trip.to)
   if (!live) return { ...base, problem: 'offline' as const }
   const stay = live.item(option.item)

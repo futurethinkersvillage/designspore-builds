@@ -6,6 +6,8 @@ import { siteMap } from '@/lib/booking/map-data'
 import { dollars, loadBooking, type Booking } from '@/lib/booking/reserve'
 import { addDays, longDate, resortToday } from '@/lib/booking/season'
 import { sendMail, staffInbox } from '@/lib/mail'
+import { LedgerError } from '@/lib/engine/ledger'
+import { balanceIn, balances, give, payWithCredits, returnNights } from '@/lib/members/wallet'
 import { StripeError, createRefund, paymentsMode } from '@/lib/pay/stripe'
 
 /** Everything staff can do to one of our own stays. Each change goes in audit_log. */
@@ -59,20 +61,21 @@ export const findStays = (text: string) =>
 
 export interface Payment { id: string; method: string; amount: number; status: string; refundOf: string | null; at: string; by: string | null }
 export interface FreeSite { number: number; lengthFt: number | null; tooShort: boolean }
-export interface StayDetail { booking: Booking; payments: Payment[]; staffNotes: string; review: string | null; mailSent: boolean; locked: boolean; token: string; freeSites: FreeSite[]; history: { action: string; at: string; by: string | null }[] }
+export interface StayDetail { booking: Booking; payments: Payment[]; staffNotes: string; review: string | null; mailSent: boolean; locked: boolean; token: string; freeSites: FreeSite[]; history: { action: string; at: string; by: string | null }[]; guestId: string; credits: number }
 
 export async function loadStay(id: string): Promise<StayDetail | null> {
   if (!isId(id)) return null
   const booking = await loadBooking('id', id)
   if (!booking) return null
-  const [r] = await query<Record<string, string | boolean | null>>('SELECT staff_notes, needs_review, confirmation_sent_at, site_locked, access_token FROM reservations WHERE id = $1', [id])
+  const [r] = await query<Record<string, string | boolean | null>>('SELECT guest_id, staff_notes, needs_review, confirmation_sent_at, site_locked, access_token FROM reservations WHERE id = $1', [id])
   const payments = await query<Payment>(`SELECT p.id, p.method, p.amount_cents::float8 AS amount, p.status, p.refund_of AS "refundOf",
       to_char(p.created_at AT TIME ZONE 'America/Vancouver', 'YYYY-MM-DD') AS at, s.name AS by
     FROM payments p LEFT JOIN staff s ON s.id = p.recorded_by WHERE p.reservation_id = $1 ORDER BY p.created_at`, [id])
+  const guestId = String(r.guest_id)
   const history = await query<StayDetail['history'][number]>(`SELECT a.action, to_char(a.occurred_at AT TIME ZONE 'America/Vancouver', 'Mon DD, HH24:MI') AS at, s.name AS by
     FROM audit_log a LEFT JOIN staff s ON s.id = a.actor_staff WHERE a.entity = 'reservation' AND a.entity_id = $1 ORDER BY a.id`, [id])
   return {
-    booking, payments, history, staffNotes: String(r.staff_notes ?? ''), review: (r.needs_review as string) ?? null,
+    booking, payments, history, guestId, credits: balanceIn(await balances(guestId), 'credits_general'), staffNotes: String(r.staff_notes ?? ''), review: (r.needs_review as string) ?? null,
     mailSent: r.confirmation_sent_at !== null, locked: r.site_locked === true, token: String(r.access_token ?? ''),
     freeSites: isNumbered(booking) ? await freeSites(booking) : [],
   }
@@ -143,17 +146,21 @@ export async function move(staffId: string, id: string, site: number, isOpen: (f
 
 /** Money taken at the desk. `once` comes from the form, so a double press counts once. */
 export async function takePayment(staffId: string, id: string, method: string, amountCents: number, once: string): Promise<void> {
-  if (!['cash', 'clover', 'transfer'].includes(method)) throw new DeskError('Choose how the guest paid.')
+  if (!['cash', 'clover', 'transfer', 'credits'].includes(method)) throw new DeskError('Choose how the guest paid.')
   if (!(amountCents > 0)) throw new DeskError('Type the amount.')
   await transaction(async q => {
     const r = await lock(q, id)
-    const [dup] = await q('SELECT 1 FROM payments WHERE idempotency_key = $1', [`desk:${once}`])
+    const [dup] = await q('SELECT 1 FROM payments WHERE idempotency_key IN ($1, $2)', [`desk:${once}`, `credits:${once}`])
     if (dup) return
     if (!['confirmed', 'checked_in', 'checked_out'].includes(String(r.status))) throw new DeskError('This stay is cancelled.')
     const [{ paid }] = await q(`SELECT COALESCE(SUM(amount_cents), 0) AS paid FROM payments WHERE reservation_id = $1 AND status = 'succeeded'`, [id])
     const balance = Number(r.total_cents) - Number(paid)
     if (amountCents > balance) throw new DeskError(`The balance is only ${dollars(Math.max(0, balance))}.`)
-    await q(`INSERT INTO payments (reservation_id, guest_id, method, amount_cents, status, idempotency_key, recorded_by) VALUES ($1, $2, $3, $4, 'succeeded', $5, $6)`,
+    if (method === 'credits') {
+      try { await payWithCredits(q, { id, guestId: String(r.guest_id), code: String(r.code), from: String(r.a) }, amountCents, once, staffId) } catch (err) {
+        throw err instanceof LedgerError ? new DeskError('The guest does not have that many credits.') : err
+      }
+    } else await q(`INSERT INTO payments (reservation_id, guest_id, method, amount_cents, status, idempotency_key, recorded_by) VALUES ($1, $2, $3, $4, 'succeeded', $5, $6)`,
       [id, r.guest_id, method, amountCents, `desk:${once}`, staffId])
     await audit(q, staffId, 'payment', id, null, { method, amountCents })
   })
@@ -200,8 +207,11 @@ export async function cancelStay(staffId: string, id: string, refundCents: numbe
       const [row] = await q(`INSERT INTO payments (reservation_id, guest_id, method, amount_cents, status, refund_of, recorded_by) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
         [id, r.guest_id, p.method, -part, card ? 'pending' : 'succeeded', p.id, staffId])
       if (card) cardRows.push(String(row.id))
+      if (p.method === 'credits') await give(q, { guestId: String(r.guest_id), bucket: 'credits_general', year: null, amount: part, text: `Credits back from ${r.code}`, key: `credits-back:${row.id}`, staffId, ref: { type: 'reservation', id } }, true)
       left -= part
     }
+    // Free nights follow the same rule as money: back in time, or not at all.
+    if (late || String(r.a) >= addDays(resortToday(), 30)) await returnNights(q, { id, guestId: String(r.guest_id), code: String(r.code), from: String(r.a) }, staffId)
     if (left > 0) throw new DeskError(`The guest paid only ${dollars(refundCents - left)}.`)
     await q(`UPDATE reservations SET status = 'cancelled', needs_review = NULL, updated_at = now() WHERE id = $1`, [id])
     await audit(q, staffId, 'cancel', id, { status: r.status }, { refundCents })

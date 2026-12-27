@@ -5,7 +5,11 @@ import { applyPercent, cents } from '@/lib/engine/money'
 import { sendMail, staffInbox } from '@/lib/mail'
 import { HOLD_MINUTES, closeSession, createSession, getSession, paymentsMode, siteUrl, type Session } from '@/lib/pay/stripe'
 import { GST, type Category, type StayOption } from './catalog'
-import { getCheckfront } from './checkfront'
+import { settleMembership } from '@/lib/members/buy'
+import type { Member } from '@/lib/members/offer'
+import { payWithCredits, spendNights, undoStay, type Q } from '@/lib/members/wallet'
+import { LedgerError } from '@/lib/engine/ledger'
+import { getStock } from './checkfront'
 import { fits, siteLength } from './fit'
 import type { Guest } from './guest'
 import { siteMap } from './map-data'
@@ -29,13 +33,20 @@ export const LATE = 'The office closes at 7 pm. If you arrive later, find your n
 export interface Choice {
   cat: Category; option: StayOption; site: number | null; trip: Trip; from: string; to: string
   nightly: number; animals: Animals; extras: { item: number; name: string; qty: number; price: number }[]
+  /** Set when the guest is signed in. */
+  member?: Member
 }
 
 export function amounts(c: Choice, today = resortToday()) {
-  const p = priceStay({ slug: c.cat.slug, nightly: c.nightly, nights: c.trip.nights, guests: c.trip.guests, ...c.animals, extras: c.extras })
+  const p = priceStay({ slug: c.cat.slug, nightly: c.nightly, nights: c.trip.nights, guests: c.trip.guests, ...c.animals, extras: c.extras, percent: c.member?.percent, freeNights: c.member?.freeNights })
   const total = cents(p.total)
   const inFull = c.from < addDays(today, 30)
-  return { price: p, total, inFull, due: inFull ? total : applyPercent(total, 50) }
+  // Credits pay the bill after tax. Stripe takes 50 cents or more, so never leave less than that.
+  let credits = Math.min(c.member?.credits ?? 0, total)
+  if (total - credits > 0 && total - credits < 50) credits = Math.max(0, total - 50)
+  // Half of a few dollars is not worth a second payment.
+  const rest = total - credits
+  return { price: p, total, credits, inFull, due: inFull || rest <= 2000 ? rest : applyPercent(rest, 50) }
 }
 
 class Gone extends Error {}
@@ -69,7 +80,7 @@ export async function claimSpot(c: Choice, guest: Guest, how: { by: 'web'; retur
   const mode = paymentsMode()
   await releaseExpired()
   // Not from the cache: this is the last look before money changes hands.
-  const live = await getCheckfront(c.from, c.to, true)
+  const live = await getStock(c.from, c.to, true)
   if (!live) return 'offline'
   if (live.item(c.option.item)?.status !== 'open') return 'gone'
   const numbered = c.cat.sites.length > 0
@@ -77,7 +88,7 @@ export async function claimSpot(c: Choice, guest: Guest, how: { by: 'web'; retur
   if (labels?.length === 0) return 'gone'
   const left = numbered ? null : live.item(c.option.item)!.left
 
-  const { price, total, due } = amounts(c)
+  const { price, total, credits, due } = amounts(c)
   const web = how.by === 'web'
   const token = randomBytes(24).toString('base64url')
   const code = newCode(c.from.slice(0, 4), mode !== 'live')
@@ -92,11 +103,12 @@ export async function claimSpot(c: Choice, guest: Guest, how: { by: 'web'; retur
         if (Number(n) >= left) throw new Gone()
       }
       // An address someone types is not proof of identity, so never overwrite the guest on file.
-      const [g] = await q(`INSERT INTO guests (email, phone, first_name, last_name) VALUES ($1, $2, $3, $4)
+      // A signed-in guest proved who they are, whatever they typed on the form.
+      const [g] = c.member ? await q(`UPDATE guests SET first_name = COALESCE(first_name, $2), last_name = COALESCE(last_name, $3), phone = COALESCE(phone, $4), updated_at = now() WHERE id = $1 RETURNING id`, [c.member.guestId, first, rest.join(' ') || null, guest.phone]) : await q(`INSERT INTO guests (email, phone, first_name, last_name) VALUES ($1, $2, $3, $4)
         ON CONFLICT (email) DO UPDATE SET updated_at = now() RETURNING id`, [guest.email || null, guest.phone, first, rest.join(' ') || null])
       const snapshot = {
         price, nightly: c.nightly, nights: c.trip.nights, item: c.option.item, stay: c.option.name, category: c.cat.slug,
-        requestedSite: c.site, animals: c.animals, extras: c.extras, gst: GST, returnPath: web ? how.returnPath : null, source: 'checkfront live rates',
+        requestedSite: c.site, animals: c.animals, extras: c.extras, gst: GST, returnPath: web ? how.returnPath : null, member: c.member ? { membershipId: c.member.membershipId, percent: c.member.percent, freeNights: c.member.freeNights, credits } : null,
       }
       const [r] = await q(`INSERT INTO reservations
           (code, guest_id, status, channel, arrives_on, departs_on, adults, rig_type, rig_length_ft, site_locked, quote_snapshot,
@@ -114,7 +126,11 @@ export async function claimSpot(c: Choice, guest: Guest, how: { by: 'web'; retur
         // The exclusion constraint decides. A taken spot returns no row, and we try the next.
         const ok = await q(`INSERT INTO reservation_units (reservation_id, unit_id, arrives_on, departs_on, subtotal_cents)
           VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING RETURNING id`, [r.id, u.id, c.from, c.to, cents(price.stay)])
-        if (ok.length) return { id: String(r.id), label: String(u.label), code, token }
+        if (!ok.length) continue
+        const ref = { id: String(r.id), guestId: String(g.id), code, from: c.from }
+        await spendNights(q, ref, c.member?.freeNights ?? 0)
+        if (credits > 0) await payWithCredits(q, ref, credits, ref.id)
+        return { id: ref.id, label: String(u.label), code, token }
       }
       throw new Gone()
     })
@@ -129,10 +145,16 @@ export async function createHold(c: Choice, guest: Guest, returnPath: string): P
   if (typeof claim === 'string') return claim
   const { id, label, code, token } = claim
   const { total, due } = amounts(c)
+  if (due === 0) {
+    // Credits and free nights cover all of it, so there is no payment page.
+    await query(`UPDATE reservations SET status = 'confirmed', held_until = NULL, updated_at = now() WHERE id = $1 AND status = 'held'`, [id])
+    await sendConfirmation(id)
+    return { token, url: `${siteUrl()}/booking/${token}` }
+  }
 
   try {
     const s = await createSession({
-      reservationId: id, kind: 'deposit', cents: due, email: guest.email, key: `deposit:${id}`,
+      ref: id, about: 'reservation', kind: 'deposit', cents: due, email: guest.email, key: `deposit:${id}`,
       title: `${due < total ? 'Deposit' : 'Payment'} for ${code}`,
       detail: `${c.option.name}${c.site ? `, site ${label}` : ''}, ${longDate(c.from)} to ${longDate(c.to)}`,
       successUrl: `${siteUrl()}/booking/${token}?paid={CHECKOUT_SESSION_ID}`,
@@ -142,14 +164,32 @@ export async function createHold(c: Choice, guest: Guest, returnPath: string): P
     await query('UPDATE reservations SET stripe_session_id = $2 WHERE id = $1', [id, s.id])
     return { token, url: s.url }
   } catch (err) {
-    await query(`UPDATE reservations SET status = 'expired' WHERE id = $1 AND status = 'held'`, [id])
+    await endUnpaid(id, 'expired')
     throw err
+  }
+}
+
+/** Ends a stay that was not paid with money, and gives back the credits and free nights it used. */
+async function endUnpaid(id: string, status: 'expired' | 'cancelled', from: string[] = ['held']): Promise<void> {
+  await transaction(async q => {
+    const [r] = await q(`UPDATE reservations SET status = $2, updated_at = now() WHERE id = $1 AND status = ANY($3) RETURNING guest_id, code, arrives_on::text AS a`, [id, status, from])
+    if (r) await undoStay(q, { id, guestId: String(r.guest_id), code: String(r.code), from: String(r.a) })
+  })
+}
+
+/** A stay that comes back to life uses its free nights again. The price counts on them. */
+async function reuseNights(q: Q, id: string): Promise<void> {
+  const [r] = await q(`SELECT guest_id, code, arrives_on::text AS a, COALESCE((quote_snapshot->'member'->>'freeNights')::int, 0) AS n FROM reservations WHERE id = $1`, [id])
+  try { await spendNights(q, { id, guestId: String(r.guest_id), code: String(r.code), from: String(r.a) }, Number(r.n)) } catch (err) {
+    if (!(err instanceof LedgerError)) throw err
+    await q('UPDATE reservations SET needs_review = $2 WHERE id = $1', [id, `This price counts on ${r.n} free nights that the guest no longer has. Call the guest.`])
   }
 }
 
 /** Records a paid session once, and confirms the stay. Safe to call again. */
 export async function settle(s: Session): Promise<void> {
   if (s.payment_status !== 'paid') return
+  if (s.metadata?.membership_id) return settleMembership(s)
   const id = s.client_reference_id
   if (!id || s.metadata?.reservation_id !== id || s.currency !== 'cad') throw new Error(`session ${s.id} does not match a reservation`)
 
@@ -170,6 +210,7 @@ export async function settle(s: Session): Promise<void> {
       try {
         await q(`UPDATE reservations SET status = 'confirmed', held_until = NULL, updated_at = now() WHERE id = $1`, [id])
         await q('RELEASE SAVEPOINT revive')
+        await reuseNights(q, id)
         return
       } catch { await q('ROLLBACK TO SAVEPOINT revive') }
     }
@@ -185,7 +226,7 @@ async function endHold(h: { id: string; stripe_session_id: string | null }): Pro
     if (s.payment_status === 'paid') { await settle(s); return 'paid' }
     if (s.status === 'open') throw new Error('the payment page is still open')
   }
-  await query(`UPDATE reservations SET status = 'expired', updated_at = now() WHERE id = $1 AND status = 'held'`, [h.id])
+  await endUnpaid(h.id, 'expired')
   return 'released'
 }
 
@@ -202,7 +243,8 @@ export async function releaseHold(token: string): Promise<{ result: 'paid' | 're
 export async function releaseExpired(): Promise<void> {
   if (paymentsMode() === 'live') {
     // Trial bookings must never block a real guest.
-    await query(`UPDATE reservations SET status = 'cancelled' WHERE channel IN ('web_test', 'phone_test') AND status IN ('held','confirmed')`)
+    const tests = await query<{ id: string }>(`SELECT id FROM reservations WHERE channel IN ('web_test', 'phone_test') AND status IN ('held','confirmed') LIMIT 50`)
+    for (const t of tests) await endUnpaid(t.id, 'cancelled', ['held', 'confirmed'])
   }
   const old = await query<{ id: string; stripe_session_id: string | null }>(
     `SELECT id, stripe_session_id FROM reservations WHERE status = 'held' AND held_until < now() ORDER BY held_until LIMIT 20`)
@@ -215,7 +257,8 @@ export interface Booking {
   id: string; code: string; status: string; from: string; to: string; guests: number; total: number; paid: number
   balance: number; label: string; needsReview: boolean; contact: { name: string; email: string; phone: string }; notes: string | null
   rig: string | null; lengthFt: number | null; sessionId: string | null; balanceSessionId: string | null; test: boolean
-  quote: { stay: string; category: string; requestedSite: number | null; nights: number; animals: Animals; extras: { name: string; qty: number }[] }
+  quote: { stay: string; category: string; requestedSite: number | null; nights: number; animals: Animals; extras: { name: string; qty: number }[]
+    price?: { nightsOff?: number; memberOff?: number }; member?: { percent: number; freeNights: number; credits: number } | null }
 }
 
 export async function loadBooking(where: 'access_token' | 'id', value: string): Promise<Booking | null> {
@@ -263,7 +306,7 @@ export async function balancePage(token: string): Promise<string | 'paid' | null
   if (b.balance === 0) return 'paid'
   const back = `${siteUrl()}/booking/${token}`
   const s = await createSession({
-    reservationId: b.id, kind: 'balance', cents: b.balance, email: b.contact.email, key: `balance:${b.id}:${randomBytes(8).toString('hex')}`,
+    ref: b.id, about: 'reservation', kind: 'balance', cents: b.balance, email: b.contact.email, key: `balance:${b.id}:${randomBytes(8).toString('hex')}`,
     title: `Balance for ${b.code}`, detail: `${b.quote.stay}, ${longDate(b.from)} to ${longDate(b.to)}`,
     successUrl: `${back}?paid={CHECKOUT_SESSION_ID}`, cancelUrl: back,
   })
@@ -288,7 +331,8 @@ async function sendConfirmation(id: string) {
     `Arrive: ${longDate(b.from)}`, `Depart: ${longDate(b.to)}`, `Guests aged 12 or older: ${b.guests}`,
     ...(b.quote.animals.pets ? [`Dogs: ${b.quote.animals.pets}`] : []), ...(b.quote.animals.horses ? [`Extra horses: ${b.quote.animals.horses}`] : []),
     ...b.quote.extras.map(e => `Extra: ${e.qty} x ${e.name}`),
-    `Total with GST: ${dollars(b.total)}`, `Paid: ${dollars(b.paid)}`,
+    ...(b.quote.member?.freeNights ? [`Free nights used: ${b.quote.member.freeNights}`] : []),
+    `Total with GST: ${dollars(b.total)}`, ...(b.quote.member?.credits ? [`Paid with credits: ${dollars(b.quote.member.credits)}`] : []), `Paid: ${dollars(b.paid)}`,
     b.balance > 0 ? `Balance: ${dollars(b.balance)}, due ${longDate(balanceDue(b.from))}` : 'Balance: none',
   ]
   try {

@@ -30,7 +30,9 @@ export default async function BookingPage({ params, searchParams }: { params: { 
     ...(b.quote.animals.pets ? [['Dogs', String(b.quote.animals.pets)] as [string, string]] : []),
     ...(b.quote.animals.horses ? [['Extra horses', String(b.quote.animals.horses)] as [string, string]] : []),
     ...b.quote.extras.map(e => [e.name, String(e.qty)] as [string, string]),
-    ['Total with GST', dollars(b.total)], ['Paid', dollars(b.paid)],
+    ...(b.quote.member?.freeNights ? [['Free nights', String(b.quote.member.freeNights)] as [string, string]] : []),
+    ...(b.quote.price?.memberOff ? [['Member rate', `−${dollars(Math.round(b.quote.price.memberOff * 100))}`] as [string, string]] : []),
+    ['Total with GST', dollars(b.total)], ...(b.quote.member?.credits ? [['Paid with credits', dollars(b.quote.member.credits)] as [string, string]] : []), ['Paid', dollars(b.paid)],
   ]
   return (
     <Shell>

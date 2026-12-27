@@ -13,6 +13,7 @@ const quickLinks = [
   { href: '/rates',            label: 'Rates' },
   { href: '/about',            label: 'Our Story' },
   { href: '/contact',          label: 'Contact' },
+  { href: '/member',           label: 'Your account' },
 ]
 
 export default function Footer() {

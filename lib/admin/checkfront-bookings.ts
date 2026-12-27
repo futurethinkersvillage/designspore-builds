@@ -69,3 +69,36 @@ export async function checkfrontDay(day: string): Promise<CfStay[]> {
   }))
   return out
 }
+
+export interface CfBooking {
+  id: string; status_id: string; customer_name: string; customer_email?: string; customer_phone?: string
+  total: string; amount_paid: string; start_date: number
+  /** The first day, from the words in Checkfront's own list. */
+  arrives?: string
+  items?: Record<string, { id: number | string; name: string; qty: string | number; start_date: number; end_date: number }>
+}
+type Index = { request: { pages?: number }; 'booking/index'?: Record<string, Row> }
+
+/** Every live booking that ends after `today`, with its details. All or an error: a copy with holes is worse than none. */
+export async function checkfrontAhead(today: string): Promise<CfBooking[]> {
+  const page = (n: number) => get<Index>(`booking?start_date=${addDays(today, -60)}&end_date=${addDays(today, 1100)}&limit=250&page=${n}`, 0)
+  const first = await page(1)
+  const rest = await Promise.all(Array.from({ length: (first.request.pages ?? 1) - 1 }, (_, i) => page(i + 2)))
+  const queue = [first, ...rest].flatMap(p => Object.values(p['booking/index'] ?? {})).filter(r => {
+    const d = parseDates(r.date_desc)
+    return !DEAD.has(r.status_id) && (!d || d[1] >= today)
+  })
+  const out: CfBooking[] = []
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    for (let r = queue.shift(); r; r = queue.shift()) out.push({ ...(await get<{ booking: CfBooking }>(`booking/${r.booking_id}`, 0)).booking, arrives: parseDates(r.date_desc)?.[0] })
+  }))
+  return out
+}
+
+/** The coming stays of one guest who proved their address. Checkfront filters, and we check each row again. */
+export async function checkfrontFor(email: string, today: string): Promise<CfBooking[]> {
+  const index = await get<Index>(`booking?customer_email=${encodeURIComponent(email)}&start_date=${addDays(today, -60)}&end_date=${addDays(today, 1100)}&limit=50`, 60_000)
+  const rows = Object.values(index['booking/index'] ?? {}).filter(r => !DEAD.has(r.status_id)).slice(0, 20)
+  const all = await Promise.all(rows.map(r => get<{ booking: CfBooking }>(`booking/${r.booking_id}`, 60_000).then(d => d.booking)))
+  return all.filter(b => b.customer_email?.toLowerCase() === email.toLowerCase())
+}

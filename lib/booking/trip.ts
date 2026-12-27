@@ -48,7 +48,9 @@ export function tripQuery(t: Trip, more: Record<string, string | number | null |
 }
 
 /** All amounts in dollars, rounded to the cent. */
-export function priceStay(o: { slug: string; nightly: number; nights: number; guests: number; pets?: number; horses?: number; extras?: { price: number; qty: number }[] }) {
+export function priceStay(o: { slug: string; nightly: number; nights: number; guests: number; pets?: number; horses?: number; extras?: { price: number; qty: number }[]
+  /** A member's rate and free nights. Both change only the price of the nights. */
+  percent?: number; freeNights?: number }) {
   const c = (n: number) => Math.round(n * 100) / 100
   const stay = c(o.nightly * o.nights)
   const extraGuests = Math.max(0, o.guests - INCLUDED_GUESTS)
@@ -56,9 +58,11 @@ export function priceStay(o: { slug: string; nightly: number; nights: number; gu
   const petFee = c((o.pets ?? 0) * ANIMAL_FEE * o.nights)
   const horseFee = c((o.horses ?? 0) * ANIMAL_FEE * o.nights)
   const extras = c((o.extras ?? []).reduce((s, e) => s + e.price * e.qty, 0))
-  const subtotal = c(stay + guestFee + petFee + horseFee + extras)
+  const nightsOff = c(o.nightly * Math.min(o.freeNights ?? 0, o.nights))
+  const memberOff = c((stay - nightsOff) * (o.percent ?? 0) / 100)
+  const subtotal = c(stay - nightsOff - memberOff + guestFee + petFee + horseFee + extras)
   const gst = c(subtotal * GST)
-  return { stay, extraGuests, guestFee, petFee, horseFee, extras, subtotal, gst, total: c(subtotal + gst) }
+  return { stay, nightsOff, memberOff, extraGuests, guestFee, petFee, horseFee, extras, subtotal, gst, total: c(subtotal + gst) }
 }
 
 export const money = (n: number) => (Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`)

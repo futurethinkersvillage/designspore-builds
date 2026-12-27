@@ -3,14 +3,16 @@ import type { LiveItem } from './types'
 import { stayInSeason } from './season'
 import { SITE_ITEMS } from './site-items'
 import { paymentsMode } from '@/lib/pay/stripe'
+import { setting } from '@/lib/settings'
 import { ourStays } from './ours'
+import { getOwn } from './own'
 
 /**
  * Live prices and availability from the current reservation system.
  *
  * READ-ONLY. This file sends GET requests to one path, /item, and nothing else.
- * Checkfront stays the system of record until the in-house engine takes over;
- * at that point only this module is replaced.
+ * Checkfront stays the system of record until staff switch the console to our
+ * own prices. After that, getStock answers from lib/booking/own.ts.
  */
 const BASE = 'https://wellsgraygolfresorta.checkfront.com/api/3.0'
 const RESERVE = 'https://wellsgraygolfresorta.checkfront.com/reserve/'
@@ -36,14 +38,14 @@ interface RawRate {
 export async function getLive(from: string, to: string): Promise<Live | null> {
   if (paymentsMode() === 'off') return getCheckfront(from, to)
   const [live, ours] = await Promise.all([
-    getCheckfront(from, to),
+    getStock(from, to),
     ourStays(from, to).catch(err => { console.error('[booking] own stays lookup failed:', err instanceof Error ? err.message : err); return null }),
   ])
   if (!live || !ours) return null
   return {
     item: id => {
       const l = live.item(id)
-      const used = ours.pooled.get(id) ?? 0
+      const used = ours.used.get(id) ?? 0
       if (!l || !used || l.left === null) return l
       const left = Math.max(0, l.left - used)
       return { ...l, left, status: left === 0 && l.status === 'open' ? 'full' : l.status }
@@ -51,6 +53,12 @@ export async function getLive(from: string, to: string): Promise<Live | null> {
     site: n => { const l = live.site(n); return l?.status === 'open' && ours.sites.has(n) ? { ...l, status: 'full', left: 0 } : l },
   }
 }
+
+/** Has the resort left Checkfront? Never while payments are off: guests could not book at all. */
+export const usesOwn = async () => paymentsMode() !== 'off' && (await setting('source')) === 'own'
+
+/** Prices and spots before our own sales are taken off. */
+export const getStock = async (from: string, to: string, fresh = false) => (await usesOwn()) ? getOwn(from, to) : getCheckfront(from, to, fresh)
 
 /** Checkfront alone. `fresh` skips the 60 s cache. */
 export async function getCheckfront(from: string, to: string, fresh = false): Promise<Live | null> {

@@ -1,8 +1,9 @@
 import { randomUUID } from 'crypto'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { canRefund, requireStaff } from '@/lib/admin/auth'
 import { loadStay, policyRefund } from '@/lib/admin/desk'
-import { getCheckfront } from '@/lib/booking/checkfront'
+import { getStock } from '@/lib/booking/checkfront'
 import { POLICY, balanceDue, dollars } from '@/lib/booking/reserve'
 import { longDate, resortToday } from '@/lib/booking/season'
 import { siteUrl } from '@/lib/pay/stripe'
@@ -11,7 +12,7 @@ import SubmitButton from '../../SubmitButton'
 import { Card, Desk, Label, field, type Search } from '../../ui'
 
 const STATUS: Record<string, string> = { held: 'Paying now', confirmed: 'Reserved', checked_in: 'Checked in', checked_out: 'Checked out', cancelled: 'Cancelled', expired: 'Not paid in time', no_show: 'Did not come' }
-const METHOD: Record<string, string> = { card: 'Card online', cash: 'Cash', clover: 'Clover terminal', transfer: 'E-transfer' }
+const METHOD: Record<string, string> = { card: 'Card online', cash: 'Cash', clover: 'Clover terminal', transfer: 'E-transfer', credits: 'Credits', checkfront: 'Paid in Checkfront' }
 const HISTORY: Record<string, string> = { check_in: 'Checked in', undo_check_in: 'Check-in undone', check_out: 'Checked out', undo_check_out: 'Check-out undone', no_show: 'Marked as a no-show', move: 'Moved', payment: 'Payment recorded', notes: 'Notes changed', cancel: 'Cancelled', phone_booking: 'Booked at the desk' }
 
 export default async function StayPage({ params, searchParams: q }: { params: { id: string }; searchParams: Search }) {
@@ -22,9 +23,10 @@ export default async function StayPage({ params, searchParams: q }: { params: { 
   const today = resortToday()
   const late = b.status === 'expired' && d.review !== null
   const canMove = (late || ['confirmed', 'checked_in'].includes(b.status)) && d.freeSites.length > 0
-  const live = canMove ? await getCheckfront(b.from, b.to) : null
+  const live = canMove ? await getStock(b.from, b.to) : null
   const sites = d.freeSites.filter(s => live?.site(s.number)?.status === 'open')
   const suggested = policyRefund({ from: b.from, payments: d.payments }, today)
+  const once = randomUUID()
   const id = <input type="hidden" name="id" value={b.id} />
   const Step = ({ name, children, quiet }: { name: string; children: React.ReactNode; quiet?: boolean }) => <form action={stepAction}>{id}<input type="hidden" name="step" value={name} /><SubmitButton quiet={quiet}>{children}</SubmitButton></form>
   const facts: [string, React.ReactNode][] = [
@@ -32,12 +34,12 @@ export default async function StayPage({ params, searchParams: q }: { params: { 
     ['Arrive', longDate(b.from)], ['Leave', longDate(b.to)], ['Guests 12+', b.guests],
     ...(b.lengthFt ? [['RV', `${b.rig ?? 'Type not given'}, ${b.lengthFt} ft`] as [string, string]] : []),
     ...(b.quote.animals.pets ? [['Dogs', b.quote.animals.pets] as [string, number]] : []), ...(b.quote.animals.horses ? [['Extra horses', b.quote.animals.horses] as [string, number]] : []),
-    ...b.quote.extras.map(e => [e.name, e.qty] as [string, number]), ...(b.notes ? [['Guest wrote', b.notes] as [string, string]] : []),
+    ...b.quote.extras.map(e => [e.name, e.qty] as [string, number]), ...(b.quote.member?.freeNights ? [['Free nights used', b.quote.member.freeNights] as [string, number]] : []), ...(b.quote.member?.percent ? [['Member rate', `${b.quote.member.percent}% off`] as [string, string]] : []), ...(b.notes ? [['Guest wrote', b.notes] as [string, string]] : []),
   ]
   return (
     <Desk staff={staff} q={q}>
       <p className="text-bark/80">{b.code} · {STATUS[b.status] ?? b.status}</p>
-      <h1 className="heading-h2 mt-1">{b.contact.name}</h1>
+      <h1 className="heading-h2 mt-1"><Link href={`/admin/members/${d.guestId}`} className="underline-offset-4 hover:underline">{b.contact.name}</Link></h1>
       <p className="mt-2 flex flex-wrap gap-x-6"><a className="underline underline-offset-4 py-2" href={`tel:${b.contact.phone.replace(/[^\d+]/g, '')}`}>{b.contact.phone}</a>{b.contact.email && <a className="underline underline-offset-4 py-2 break-all" href={`mailto:${b.contact.email}`}>{b.contact.email}</a>}</p>
       {d.review && <p role="alert" className="mt-5 rounded border-2 border-rust bg-white p-4"><strong>{d.review}</strong> {late && 'Choose a free site below, or cancel and refund.'}</p>}
       {b.status === 'confirmed' && !d.mailSent && b.contact.email && <div role="alert" className="mt-5 rounded border-2 border-rust bg-white p-4 flex flex-wrap items-center gap-4"><p>The guest did not get their mail.</p><form action={mailAgainAction}>{id}<SubmitButton quiet>Send it again</SubmitButton></form></div>}
@@ -61,9 +63,9 @@ export default async function StayPage({ params, searchParams: q }: { params: { 
             </li>
           ))}</ul>
           {b.balance > 0 && ['confirmed', 'checked_in', 'checked_out'].includes(b.status) && (
-            <form action={paymentAction} className="mt-5 space-y-4">{id}<input type="hidden" name="once" value={randomUUID()} />
+            <form key={once} action={paymentAction} className="mt-5 space-y-4">{id}<input type="hidden" name="once" value={once} />
               <div className="grid sm:grid-cols-2 gap-4">
-                <Label text="Paid by"><select name="method" required defaultValue="" className={field}><option value="" disabled>Choose…</option><option value="clover">Clover terminal</option><option value="cash">Cash</option><option value="transfer">E-transfer</option></select></Label>
+                <Label text="Paid by"><select name="method" required defaultValue="" className={field}><option value="" disabled>Choose…</option><option value="clover">Clover terminal</option><option value="cash">Cash</option><option value="transfer">E-transfer</option>{d.credits > 0 && <option value="credits">Credits (has {dollars(d.credits)})</option>}</select></Label>
                 <Label text="Amount ($)"><input name="amount" inputMode="decimal" required defaultValue={(b.balance / 100).toFixed(2)} className={field} /></Label>
               </div>
               <SubmitButton>Record this payment</SubmitButton>
@@ -74,7 +76,7 @@ export default async function StayPage({ params, searchParams: q }: { params: { 
         </Card>
         {canMove && (
           <Card title={late ? 'Give this guest a site' : 'Move to a different site'}>
-            {!live ? <p>We cannot check Checkfront now. Try again in a minute.</p> : sites.length === 0 ? <p>No other site is free for all these nights.</p> : (
+            {!live ? <p>We cannot check the free sites now. Try again in a minute.</p> : sites.length === 0 ? <p>No other site is free for all these nights.</p> : (
               <form action={moveAction} className="space-y-4">{id}
                 <Label text="Free for all these nights"><select name="site" required defaultValue="" className={field}><option value="" disabled>Choose…</option>
                   {sites.map(s => <option key={s.number} value={s.number}>Site {s.number}{s.lengthFt ? `, up to ${Math.floor(s.lengthFt)} ft` : ', length not known'}{s.tooShort ? ' (too short for this RV)' : ''}</option>)}</select></Label>
@@ -92,7 +94,7 @@ export default async function StayPage({ params, searchParams: q }: { params: { 
             <p className="mb-4">{POLICY} {late ? `This guest paid ${dollars(b.paid)} but has no site, so give it all back.` : suggested > 0 ? `By that policy, this guest gets about ${dollars(suggested)}.` : 'By that policy, this guest gets nothing back.'}</p>
             <form action={cancelAction} className="space-y-4">{id}
               {canRefund(staff) ? <Label text="Refund ($)"><input name="refund" inputMode="decimal" required defaultValue={((late ? b.paid : suggested) / 100).toFixed(2)} className={field} /></Label> : <p>Only a manager can give a refund.</p>}
-              {d.payments.some(p => p.method !== 'card' && p.amount > 0) && <p className="text-sm">Card payments go back by themselves. Give back cash, Clover and e-transfer payments by hand.</p>}
+              {d.payments.some(p => !['card', 'credits'].includes(p.method) && p.amount > 0) && <p className="text-sm">Online card payments and credits go back by themselves. Give back all other payments by hand.</p>}
               <label className="flex gap-3 items-center min-h-[44px]"><input type="checkbox" name="tell" defaultChecked className="w-5 h-5 accent-rust" />Send the guest a mail about it</label>
               <label className="flex gap-3 items-center min-h-[44px]"><input type="checkbox" name="sure" required className="w-5 h-5 accent-rust" />Yes, cancel this stay</label>
               <SubmitButton quiet>Cancel the stay</SubmitButton>

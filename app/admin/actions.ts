@@ -2,9 +2,13 @@
 
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { canRefund, enter, leave, requireStaff, sendSignInLink } from '@/lib/admin/auth'
+import { canManage, canRefund, enter, leave, requireStaff, sendSignInLink } from '@/lib/admin/auth'
 import * as desk from '@/lib/admin/desk'
-import { getCheckfront } from '@/lib/booking/checkfront'
+import * as members from '@/lib/admin/members'
+import { leaveCheckfront, returnToCheckfront } from '@/lib/admin/switch'
+import { isBucket } from '@/lib/members/wallet'
+import { saveSetting, setting } from '@/lib/settings'
+import { getStock } from '@/lib/booking/checkfront'
 import { readGuest } from '@/lib/booking/guest'
 import { loadChoice } from '@/lib/booking/load'
 import { claimSpot, retryConfirmation } from '@/lib/booking/reserve'
@@ -52,7 +56,7 @@ export async function moveAction(f: FormData) {
   const s = await requireStaff(); const id = str(f, 'id'); const site = Number(str(f, 'site'))
   await run(stay(id), `The stay is now on site ${site}. The price is the same.`, async () => {
     if (!site) throw new desk.DeskError('Choose a site.')
-    await desk.move(s.id, id, site, async (from, to) => (await getCheckfront(from, to, true))?.site(site)?.status === 'open')
+    await desk.move(s.id, id, site, async (from, to) => (await getStock(from, to, true))?.site(site)?.status === 'open')
     await retryConfirmation(id)
   })
 }
@@ -105,7 +109,7 @@ export async function newStayAction(f: FormData) {
   let to = say(back, 'problem', 'That did not work. No stay was made. Try again.')
   try {
     if (paymentsMode() === 'off') throw new desk.DeskError('Make this booking in Checkfront for now.')
-    const c = await loadChoice(str(f, 'slug'), Object.fromEntries(q))
+    const c = await loadChoice(str(f, 'slug'), Object.fromEntries(q), true)
     if (!c || c.problem) throw new desk.DeskError(c?.problem === 'offline' ? 'We cannot check the dates now. Try again in a minute.' : 'That spot is not free. Choose a different one.')
     // At the desk, only the name and phone are necessary.
     const email = str(f, 'email').trim()
@@ -120,4 +124,106 @@ export async function newStayAction(f: FormData) {
     else console.error('[desk] new stay failed:', err instanceof Error ? err.message : err)
   }
   redirect(to)
+}
+
+// ------------------------------------------------- members, prices, settings ---
+
+async function requireManager() {
+  const s = await requireStaff()
+  if (!canManage(s)) redirect(say('/admin', 'problem', 'Only a manager can do that.'))
+  return s
+}
+const person = (id: string) => `/admin/members/${encodeURIComponent(id)}`
+
+export async function addMemberAction(f: FormData) {
+  const s = await requireManager()
+  let to = say('/admin/members', 'problem', 'That did not work. Nothing was changed. Try again.')
+  try {
+    const [from, until] = [str(f, 'from'), str(f, 'to')]
+    if (!isIsoDate(from) || (until && !isIsoDate(until))) throw new desk.DeskError('Check the dates.')
+    const id = await members.addMember(s.id, { email: str(f, 'email').trim(), name: str(f, 'name'), phone: str(f, 'phone'), tier: str(f, 'tier'), plan: str(f, 'plan'), from, to: until || null })
+    to = say(person(id), 'ok', 'The membership is added. The member can sign in with this email address.')
+  } catch (err) {
+    if (err instanceof desk.DeskError) to = say('/admin/members', 'problem', err.message)
+    else console.error('[desk] add member failed:', err instanceof Error ? err.message : err)
+  }
+  redirect(to)
+}
+export async function endMembershipAction(f: FormData) {
+  const s = await requireManager()
+  await run(person(str(f, 'guest')), 'The membership is ended. Credits and free nights stay in the account.', async () => {
+    if (f.get('sure') !== 'on') throw new desk.DeskError('Tick the box to confirm.')
+    await members.endMembership(s.id, str(f, 'membership'))
+  })
+}
+export async function issueAction(f: FormData) {
+  const s = await requireManager(); const year = Number(str(f, 'year'))
+  await run(person(str(f, 'guest')), `The ${year} season is added.`, async () => { await members.issueSeason(s.id, str(f, 'membership'), year) })
+}
+export async function balanceAction(f: FormData) {
+  const s = await requireStaff(); const add = str(f, 'way') === 'add'; const bucket = str(f, 'bucket')
+  await run(person(str(f, 'guest')), add ? 'Added.' : 'Used. The new balance is below.', async () => {
+    if (add && !canManage(s)) throw new desk.DeskError('Only a manager can add credits.')
+    if (!isBucket(bucket)) throw new desk.DeskError('Choose what to change.')
+    const amount = bucket === 'credits_general' ? cents(str(f, 'amount')) : Number(str(f, 'amount'))
+    await members.changeBalance(s.id, { guestId: str(f, 'guest'), bucket, year: Number(str(f, 'year')), amount, add, reason: str(f, 'reason'), once: str(f, 'once') })
+  })
+}
+
+export async function priceAction(f: FormData) {
+  const s = await requireManager()
+  await run('/admin/prices', 'The price is saved.', () => members.setPrice(s.id, Number(str(f, 'item')), cents(str(f, 'price'))))
+}
+export async function periodAction(f: FormData) {
+  const s = await requireManager()
+  await run('/admin/prices', 'The special price is saved.', async () => {
+    const [from, to] = [str(f, 'from'), str(f, 'to')]
+    if (!isIsoDate(from) || !isIsoDate(to)) throw new desk.DeskError('Choose both dates.')
+    await members.addPeriod(s.id, Number(str(f, 'item')), from, to, cents(str(f, 'price')))
+  })
+}
+export async function removePeriodAction(f: FormData) {
+  const s = await requireManager()
+  await run('/admin/prices', 'The special price is removed.', () => members.removePeriod(s.id, str(f, 'id')))
+}
+
+export async function annualAction(f: FormData) {
+  const s = await requireManager()
+  await run('/admin/settings', 'The membership offer is saved.', async () => {
+    const percent = Number(str(f, 'percent')); const individual = cents(str(f, 'individual')); const household = cents(str(f, 'household'))
+    if (!(percent >= 0 && percent <= 50)) throw new desk.DeskError('The discount must be from 0 to 50 percent.')
+    if (!(individual > 0) || !(household > 0)) throw new desk.DeskError('Type both prices.')
+    const on = f.get('on') === 'on'
+    if (on && percent === 0) throw new desk.DeskError('Type the discount before you show the offer.')
+    await saveSetting(s.id, 'annual', { on, individual, household, percent })
+  })
+}
+export async function opensAction(f: FormData) {
+  const s = await requireManager()
+  await run('/admin/settings', 'The opening day is saved.', async () => {
+    const year = str(f, 'year'); const day = str(f, 'day')
+    if (!/^20\d\d$/.test(year)) throw new desk.DeskError('Choose the season.')
+    if (day && !isIsoDate(day)) throw new desk.DeskError('Check the date.')
+    if (day && day.slice(0, 4) > year) throw new desk.DeskError('The opening day must be before the season ends.')
+    const all = { ...(await setting('opens')) }
+    if (day) all[year] = day; else delete all[year]
+    await saveSetting(s.id, 'opens', all)
+  })
+}
+
+export async function leaveCheckfrontAction(f: FormData) {
+  const s = await requireManager()
+  await run('/admin/switch', 'Done. This site now has all the stays, and uses its own prices and calendar.', async () => {
+    if (s.role !== 'owner') throw new desk.DeskError('Only an owner can do this.')
+    if (f.get('closed') !== 'on') throw new desk.DeskError('First close online sales in Checkfront. Then tick the box.')
+    await leaveCheckfront(s.id)
+  })
+}
+export async function returnToCheckfrontAction(f: FormData) {
+  const s = await requireManager()
+  await run('/admin/switch', 'This site uses Checkfront again. Open online sales there.', async () => {
+    if (s.role !== 'owner') throw new desk.DeskError('Only an owner can do this.')
+    if (f.get('sure') !== 'on') throw new desk.DeskError('Tick the box to confirm.')
+    await returnToCheckfront(s.id)
+  })
 }

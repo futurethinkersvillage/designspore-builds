@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { CATEGORIES, findCategory } from '@/lib/booking/catalog'
-import { getLive } from '@/lib/booking/checkfront'
+import { getLive, usesOwn } from '@/lib/booking/checkfront'
 import { readTrip } from '@/lib/booking/trip'
 
 export const dynamic = 'force-dynamic'
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   const live = await getLive(trip.from, trip.to)
   if (!live) return NextResponse.json({ error: 'the reservation system did not answer' }, { status: 503 })
   return NextResponse.json({
-    source: 'checkfront', from: trip.from, to: trip.to,
+    source: (await usesOwn()) ? 'own' : 'checkfront', from: trip.from, to: trip.to,
     categories: (one ? [one] : CATEGORIES).map(c => ({
       slug: c.slug, name: c.name,
       options: c.options.map(o => ({ name: o.name, ...live.item(o.item) })),

@@ -5,7 +5,8 @@ import { CATEGORIES, type Category } from '@/lib/booking/catalog'
 import { getLive, type Live } from '@/lib/booking/checkfront'
 import { firstBookableNight, longDate, resortToday } from '@/lib/booking/season'
 import { money, priceStay, readTrip, tripQuery, type Query } from '@/lib/booking/trip'
-import Notice, { CantCheck } from '@/components/booking/Notice'
+import { opensLater } from '@/lib/members/offer'
+import Notice, { CantCheck, NotOpen } from '@/components/booking/Notice'
 import Steps from '@/components/booking/Steps'
 import TripBar from '@/components/booking/TripBar'
 
@@ -31,7 +32,8 @@ function rowFor(cat: Category, live: Live | null, guests: number): Row {
 
 export default async function BookPage({ searchParams }: { searchParams: Query }) {
   const trip = readTrip(searchParams)
-  const live = trip.from && trip.to ? await getLive(trip.from, trip.to) : null
+  const opens = trip.from ? await opensLater(trip.from) : null
+  const live = trip.from && trip.to && !opens ? await getLive(trip.from, trip.to) : null
   const rows = CATEGORIES.map(c => rowFor(c, live, trip.guests))
   const order = { open: 0, ask: 1, 'too-many': 2, full: 3, closed: 4 }
   const sorted = [...rows].sort((a, b) => order[a.status] - order[b.status])
@@ -45,7 +47,8 @@ export default async function BookPage({ searchParams }: { searchParams: Query }
         <Steps now="Stay" />
         <h1 className="heading-h2 mb-8 text-balance">Where would you like to stay?</h1>
 
-        {trip.from && !live && <div className="mb-8"><CantCheck /></div>}
+        {opens && <NotOpen day={opens} />}
+        {trip.from && !live && !opens && <div className="mb-8"><CantCheck /></div>}
         {allClosed && (
           <Notice title="We are closed on those dates">
             Our season is May 1 to October 10. The next night you can book is{' '}
@@ -58,7 +61,7 @@ export default async function BookPage({ searchParams }: { searchParams: Query }
           </Notice></div>
         )}
 
-        {!allClosed && (
+        {!allClosed && !opens && (
           <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {sorted.map(r => <Card key={r.cat.slug} row={r} trip={trip} checked={live !== null} />)}
           </ul>

@@ -4,6 +4,9 @@ import { readGuest } from '@/lib/booking/guest'
 import { loadChoice } from '@/lib/booking/load'
 import { HOLD_COOKIE } from '@/lib/booking/ours'
 import { amounts, createHold, releaseHold } from '@/lib/booking/reserve'
+import { LedgerError } from '@/lib/engine/ledger'
+import { currentGuest } from '@/lib/members/auth'
+import { offerFor, takeOffer } from '@/lib/members/offer'
 import { limiter } from '@/lib/ratelimit'
 import { HOLD_MINUTES, paymentsMode, siteUrl } from '@/lib/pay/stripe'
 
@@ -27,10 +30,13 @@ export async function POST(request: Request) {
     if (mine && (await releaseHold(mine)).result === 'paid' && b.again !== true) {
       return no(409, 'You already paid for a stay in this browser.', { paid: `/booking/${mine}` })
     }
-    const c = await loadChoice(b.slug, Object.fromEntries(new URLSearchParams(b.query)))
-    if (!c) return no(404, 'We do not know that stay.')
-    if (c.problem === 'offline') return no(503, OFFLINE)
-    if (c.problem) return no(409, GONE)
+    const q = Object.fromEntries(new URLSearchParams(b.query))
+    const found = await loadChoice(b.slug, q)
+    if (!found) return no(404, 'We do not know that stay.')
+    if (found.problem === 'offline') return no(503, OFFLINE)
+    if (found.problem) return no(409, GONE)
+    const who = await currentGuest()
+    const c = { ...found, member: who ? takeOffer(await offerFor(who.id, found.cat.slug, found.from, found.to), q) : undefined }
     const g = readGuest(b, c.cat.sites.length > 0)
     if ('error' in g) return no(400, g.error)
     if (amounts(c).total !== b.total) return no(409, 'The price changed. Load the page again to see the new total.')
@@ -44,6 +50,8 @@ export async function POST(request: Request) {
     })
     return res
   } catch (err) {
+    // The balance was spent in another window between the page and the button.
+    if (err instanceof LedgerError) return no(409, 'Your credits or free nights changed. Load the page again to see the new total.')
     console.error('[checkout] failed:', err instanceof Error ? err.message : err)
     return no(502, OFFLINE)
   }

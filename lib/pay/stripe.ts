@@ -62,7 +62,7 @@ export const SESSION_MINUTES = 31
 export const HOLD_MINUTES = 41
 
 export function createSession(o: {
-  reservationId: string; kind: 'deposit' | 'balance'; cents: number; title: string; detail: string
+  ref: string; about: 'reservation' | 'membership'; kind: string; cents: number; title: string; detail: string
   email: string; successUrl: string; cancelUrl: string; key: string
 }) {
   return call('POST', 'checkout/sessions', {
@@ -73,10 +73,10 @@ export function createSession(o: {
     'line_items[0][price_data][unit_amount]': String(o.cents),
     'line_items[0][price_data][product_data][name]': o.title,
     'line_items[0][price_data][product_data][description]': o.detail,
-    client_reference_id: o.reservationId,
-    'metadata[reservation_id]': o.reservationId,
+    client_reference_id: o.ref,
+    [`metadata[${o.about}_id]`]: o.ref,
     'metadata[kind]': o.kind,
-    'payment_intent_data[metadata][reservation_id]': o.reservationId,
+    [`payment_intent_data[metadata][${o.about}_id]`]: o.ref,
     'payment_intent_data[description]': o.title,
     ...(o.email ? { customer_email: o.email } : {}),
     expires_at: String(Math.floor(Date.now() / 1000) + SESSION_MINUTES * 60),

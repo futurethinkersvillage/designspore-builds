@@ -41,3 +41,6 @@ export function longDate(iso: string): string {
     month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC',
   })
 }
+
+/** The year of the season that is open now, or that comes next. */
+export const nextSeason = (today = resortToday()) => Number(firstBookableNight(today).slice(0, 4))

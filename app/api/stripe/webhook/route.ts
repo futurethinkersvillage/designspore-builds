@@ -18,7 +18,8 @@ export async function POST(request: Request) {
   const event = JSON.parse(payload)
   const id = event?.data?.object?.id
   // The same Stripe account takes other payments. Those have no reservation.
-  if (event?.type !== 'checkout.session.completed' || !event.data.object.metadata?.reservation_id || typeof id !== 'string') {
+  const about = event?.data?.object?.metadata ?? {}
+  if (event?.type !== 'checkout.session.completed' || !(about.reservation_id || about.membership_id) || typeof id !== 'string') {
     return NextResponse.json({ ignored: true })
   }
   try {

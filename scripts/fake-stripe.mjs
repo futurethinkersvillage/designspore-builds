@@ -38,7 +38,7 @@ export function fakeStripe(port = 0) {
         amount_total: cents, currency: form.get('line_items[0][price_data][currency]'), client_reference_id: form.get('client_reference_id'),
         payment_intent: null, expires_at: expires, success_url: form.get('success_url'), cancel_url: form.get('cancel_url'),
         title: form.get('line_items[0][price_data][product_data][name]'),
-        metadata: { reservation_id: form.get('metadata[reservation_id]'), kind: form.get('metadata[kind]') },
+        metadata: Object.fromEntries([...form].flatMap(([k, v]) => { const m = k.match(/^metadata\[(\w+)\]$/); return m ? [[m[1], v]] : [] })),
       })
       if (key) keys.set(key, id)
       return json(200, sessions.get(id))
