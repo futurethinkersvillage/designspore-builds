@@ -8,6 +8,7 @@ import { money, priceStay, readTrip, tripQuery, type Query } from '@/lib/booking
 import { opensLater } from '@/lib/members/offer'
 import Notice, { CantCheck, NotOpen } from '@/components/booking/Notice'
 import Steps from '@/components/booking/Steps'
+import { TrackSearch } from '@/components/Track'
 import TripBar from '@/components/booking/TripBar'
 
 export const metadata: Metadata = {
@@ -47,6 +48,7 @@ export default async function BookPage({ searchParams }: { searchParams: Query }
         <Steps now="Stay" />
         <h1 className="heading-h2 mb-8 text-balance">Where would you like to stay?</h1>
 
+        {live && !allClosed && <TrackSearch free={rows.filter(r => r.status === 'open').length} nights={trip.nights} />}
         {opens && <NotOpen day={opens} />}
         {trip.from && !live && !opens && <div className="mb-8"><CantCheck /></div>}
         {allClosed && (

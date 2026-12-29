@@ -1,3 +1,5 @@
+import { Suspense } from 'react'
+import Track from '@/components/Track'
 import type { Metadata } from 'next'
 import localFont from 'next/font/local'
 import './globals.css'
@@ -55,6 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Nav />
         <main id="main-content">{children}</main>
         <Footer />
+        <Suspense fallback={null}><Track /></Suspense>
       </body>
     </html>
   )

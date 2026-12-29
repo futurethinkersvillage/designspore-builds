@@ -44,7 +44,7 @@ export default function Nav() {
   }, [open])
 
   if (pathname === '/intelligence-report') return null
-  const solid = scrolled || open || /^\/(book|member)/.test(pathname)
+  const solid = scrolled || open || /^\/(book|member|guide|arrive)/.test(pathname)
 
   // The staff pages have their own bar.
   if (pathname.startsWith('/admin')) return null

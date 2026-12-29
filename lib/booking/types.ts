@@ -33,6 +33,7 @@ export interface MapSite {
   centroid_px: [number, number]
 }
 export interface SiteMapData {
+  geo: { zoom: number; tile_origin: [number, number] }
   image: { width: number; height: number; full: string }
   sites: MapSite[]
 }

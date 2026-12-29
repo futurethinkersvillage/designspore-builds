@@ -13,7 +13,7 @@ import { Card, Desk, Label, field, type Search } from '../../ui'
 
 const STATUS: Record<string, string> = { held: 'Paying now', confirmed: 'Reserved', checked_in: 'Checked in', checked_out: 'Checked out', cancelled: 'Cancelled', expired: 'Not paid in time', no_show: 'Did not come' }
 const METHOD: Record<string, string> = { card: 'Card online', cash: 'Cash', clover: 'Clover terminal', transfer: 'E-transfer', credits: 'Credits', checkfront: 'Paid in Checkfront' }
-const HISTORY: Record<string, string> = { check_in: 'Checked in', undo_check_in: 'Check-in undone', check_out: 'Checked out', undo_check_out: 'Check-out undone', no_show: 'Marked as a no-show', move: 'Moved', payment: 'Payment recorded', notes: 'Notes changed', cancel: 'Cancelled', phone_booking: 'Booked at the desk' }
+const HISTORY: Record<string, string> = { check_in: 'Checked in', undo_check_in: 'Check-in undone', check_out: 'Checked out', undo_check_out: 'Check-out undone', no_show: 'Marked as a no-show', move: 'Moved', payment: 'Payment recorded', notes: 'Notes changed', cancel: 'Cancelled', phone_booking: 'Booked at the desk', add_to_bill: 'Something was added to the bill' }
 
 export default async function StayPage({ params, searchParams: q }: { params: { id: string }; searchParams: Search }) {
   const staff = await requireStaff()

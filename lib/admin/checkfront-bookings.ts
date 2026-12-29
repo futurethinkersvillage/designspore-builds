@@ -102,3 +102,12 @@ export async function checkfrontFor(email: string, today: string): Promise<CfBoo
   const all = await Promise.all(rows.map(r => get<{ booking: CfBooking }>(`booking/${r.booking_id}`, 60_000).then(d => d.booking)))
   return all.filter(b => b.customer_email?.toLowerCase() === email.toLowerCase())
 }
+
+/** One booking by its public code, or null. For a guest who types the code. */
+export async function checkfrontByCode(code: string): Promise<CfBooking | null> {
+  const b = (await get<{ booking?: CfBooking }>(`booking/${encodeURIComponent(code)}`, 120_000).catch(err => {
+    if (/HTTP 40[04]/.test(String(err))) return { booking: undefined }
+    throw err
+  })).booking
+  return b && b.id?.toUpperCase() === code && !DEAD.has(b.status_id) ? b : null
+}

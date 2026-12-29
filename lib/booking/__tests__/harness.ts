@@ -65,7 +65,7 @@ beforeEach(async () => {
   // The cascade also empties the ledger, so the house accounts go back in.
   await db.exec(`TRUNCATE payments, reservation_units, reservations, unit_blocks, guests, ledger_transactions CASCADE;
     INSERT INTO ledger_accounts (account_type, denomination) SELECT t, d FROM unnest(ARRAY['house_issuance','house_redemption']) t, unnest(ARRAY['cents','nights','rounds','sessions']) d;
-    DELETE FROM settings; DELETE FROM price_periods; DELETE FROM perks; DELETE FROM audit_log`)
+    DELETE FROM settings; DELETE FROM price_periods; DELETE FROM perks; DELETE FROM audit_log; DELETE FROM calendars; DELETE FROM notices; DELETE FROM events; DELETE FROM stay_passes; DELETE FROM arrivals; DELETE FROM requests`)
   forgetSettings()
   mails.length = 0; world.mailDown = false; world.bookings = []
   process.env.PAYMENTS = 'test'; process.env.STRIPE_SECRET_KEY = 'sk_test_x'

@@ -7,6 +7,7 @@ import { PHONE, PHONE_HREF } from '@/lib/contact'
 import { paymentsMode } from '@/lib/pay/stripe'
 import Notice from '@/components/booking/Notice'
 import TestBanner from '@/components/booking/TestBanner'
+import Offline from '@/components/guest/Offline'
 
 export const dynamic = 'force-dynamic'
 // The address is the key to this page, so it must not leak to other sites.
@@ -40,6 +41,7 @@ export default async function BookingPage({ params, searchParams }: { params: { 
         <div>
           <h1 className="heading-h2">Your stay is reserved</h1>
           <p className="body-lead text-parchment/85 mt-3 mb-8 max-w-prose">Thank you, {b.contact.name.split(' ')[0]}. We sent the details to {b.contact.email}.</p>
+          <div className="-mt-5 mb-6 min-h-[1.5rem]"><Offline /></div>
           <dl className="font-body divide-y divide-parchment/15 border-y border-parchment/15">
             {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-3"><dt className="text-parchment/80">{k}</dt><dd className="text-right">{v}</dd></div>)}
           </dl>
@@ -58,9 +60,10 @@ export default async function BookingPage({ params, searchParams }: { params: { 
               {searchParams.problem && <p role="alert" className="text-sm mt-3">The payment page did not open. Wait a minute and try again, or call {call}.</p>}
             </>
           ) : <p className="text-base">Your stay is paid in full.</p>}
-          {b.quote.extras.length > 0 && <p className="text-sm text-bark/80 mt-5">We will contact you to set the time for your sauna or golf.</p>}
+          {b.status === 'confirmed' && b.quote.extras.length > 0 && <p className="text-sm text-bark/80 mt-5">We will contact you to set the time for your sauna or golf.</p>}
           <p className="text-sm text-bark/80 mt-5">{LATE}</p>
-          <p className="text-sm text-bark/80 mt-3">Phone signal is weak in the valley. Save this page and <Link href="/contact" className="underline underline-offset-4">the map</Link> before you leave Clearwater.</p>
+          <p className="text-sm text-bark/80 mt-3">Phone signal is weak in the valley. Open the map page before you leave Clearwater. After that it works without signal.</p>
+          <p className="mt-4"><Link href={`/arrive?code=${encodeURIComponent(b.code)}`} className="btn-outline-dark w-full justify-center min-h-[48px]">{b.quote.requestedSite ? 'My site on the map' : 'Map, and ask the office'}</Link></p>
         </section>
       </div>
     </Shell>

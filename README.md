@@ -37,6 +37,8 @@ phone number; they never guess.
 | `SITE_URL` | The public address, for the links back from Stripe |
 | `STRIPE_WEBHOOK_SECRET` | Optional. Confirms a guest who pays and closes the window at once |
 | `MAIL_ALL_TO` | Local tests only: sends every guest mail to this address |
+| `ASSISTANT_KEY` | Key for the Claude API. Turns on "Ask a question" on the guest guide. Without it, the box is not there |
+| `ASSISTANT_DAILY_MAX` | Questions per day, for all visitors together. Default 300 |
 
 ### Payments on this site
 
@@ -66,6 +68,12 @@ PAYMENTS=test STRIPE_SECRET_KEY=sk_test_local STRIPE_API_BASE=http://localhost:4
 | `app/booking/[token]/` | The guest's reservation page and balance payment |
 | `lib/booking/reserve.ts`, `lib/pay/stripe.ts` | Holds, payments, confirmation |
 | `app/api/availability/` | Availability API (live from Checkfront) |
+| `app/member/`, `app/membership/`, `lib/members/` | Guest accounts, memberships, free nights and credits |
+| `app/guide/`, `app/arrive/`, `lib/guest/` | Guest guide, find my site, "I am here", requests. `public/sw.js` keeps these pages on the phone |
+| `lib/calendar.ts`, `app/api/calendar/` | iCal sync with other booking sites |
+| `lib/track.ts`, `app/api/t/`, `lib/admin/visitors.ts` | Visitor statistics on our own server |
+| `lib/jobs.ts`, `instrumentation.ts` | Jobs every 5 minutes: holds, arrival mail, calendars, old statistics |
+| `lib/assistant.ts` | Answers questions from the facts of the resort only |
 | `components/booking/**` | Search, date bar, site map, stay picker, extras |
 | `lib/booking/**` | Live data, season, prices, rig fit, trip links |
 | `lib/engine/**` | **Pure** engine — pricing, availability, ledger, money. No I/O. |
@@ -121,6 +129,34 @@ Code: `lib/admin/`, `app/admin/`.
 
 ---
 
+## Leaving Checkfront
+
+`/admin/switch` copies every stay from today on, and changes the source of prices and free spots to our
+own database, in one transaction. It never writes to Checkfront. An owner must do it, and payments must
+be on. Do these in this order:
+
+1. Turn off online sales in Checkfront.
+2. Set `PAYMENTS=live` with the live Stripe key and the webhook.
+3. Open `/admin/switch`, read the list, and copy.
+
+Calendar sync with other booking sites starts only after this, because before it we do not know all stays.
+
+## Guest services
+
+- `/guide`: notices and texts that the desk edits in `/admin/notices`.
+- `/arrive`: a guest types the code and the last name, and sees the site on the map. It also finds stays
+  that are still in Checkfront. Attempts are limited.
+- The three guest pages (`/guide`, `/arrive`, `/booking/<code>`) are saved on the phone, so they open
+  without signal. When you change `public/sw.js`, change the number in `CACHE` too.
+- The arrival mail goes out one or two days before a stay, once. It needs payments on.
+
+## Visitor statistics
+
+`/admin/visitors`. No outside service. We store no IP address and nothing that a guest typed. Staff and
+bots are not counted, and "do not track" is respected. Rows are deleted after 14 months.
+
+---
+
 ## Database
 
 Not internet-exposed. Local development needs an SSH tunnel to the container IP (the container
@@ -149,6 +185,6 @@ Do **not** run `next build` while `npm run dev` is running — they share `.next
 
 | Command | Does |
 |---|---|
-| `npm test` | Engine unit tests (pricing, availability, ledger) |
+| `npm test` | All tests: engine, booking, payment, desk, members, guest services |
 | `npm run verify` | Live check: 11 prices, 37 sites, 9 extras |
 | `npm run replay` | Engine arithmetic vs every historical Checkfront line item (needs the export) |

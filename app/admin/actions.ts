@@ -6,6 +6,10 @@ import { canManage, canRefund, enter, leave, requireStaff, sendSignInLink } from
 import * as desk from '@/lib/admin/desk'
 import * as members from '@/lib/admin/members'
 import { leaveCheckfront, returnToCheckfront } from '@/lib/admin/switch'
+import * as calendar from '@/lib/calendar'
+import * as guide from '@/lib/guest/guide'
+import { seeArrival } from '@/lib/guest/pass'
+import { answer } from '@/lib/guest/requests'
 import { isBucket } from '@/lib/members/wallet'
 import { saveSetting, setting } from '@/lib/settings'
 import { getStock } from '@/lib/booking/checkfront'
@@ -226,4 +230,46 @@ export async function returnToCheckfrontAction(f: FormData) {
     if (f.get('sure') !== 'on') throw new desk.DeskError('Tick the box to confirm.')
     await returnToCheckfront(s.id)
   })
+}
+
+// ---------------------------------------------------------------- guests ---
+export async function seenAction(f: FormData) {
+  const s = await requireStaff()
+  await run('/admin', 'Thank you.', () => seeArrival(s.id, str(f, 'id')))
+}
+export async function answerAction(f: FormData) {
+  const s = await requireStaff(); const done = str(f, 'no') !== '1'
+  await run('/admin', done ? 'The request is done.' : 'The guest sees that we cannot do it.', () => answer(s.id, str(f, 'id'), { done, reply: str(f, 'reply'), bill: f.get('bill') === 'on' }))
+}
+export async function noticeAction(f: FormData) {
+  const s = await requireStaff(); const [title, from, to] = [str(f, 'title').trim(), str(f, 'from'), str(f, 'to')]
+  await run('/admin/notices', 'Guests see the notice on its days.', async () => {
+    if (!title || !isIsoDate(from) || (to && !isIsoDate(to))) throw new desk.DeskError('Type a title and the first day.')
+    if (to && to < from) throw new desk.DeskError('The last day must not be before the first day.')
+    await guide.addNotice(s.id, { title, body: str(f, 'body'), urgent: f.get('urgent') === 'on', from, to: to || null })
+  })
+}
+export async function endNoticeAction(f: FormData) {
+  await requireStaff()
+  await run('/admin/notices', 'Guests do not see it now.', () => guide.endNotice(str(f, 'id')))
+}
+export async function sectionAction(f: FormData) {
+  const s = await requireStaff()
+  await run('/admin/notices', 'The guide is changed.', async () => {
+    if (str(f, 'remove') === '1') return guide.removeSection(str(f, 'id'))
+    if (!str(f, 'title').trim() || !str(f, 'body').trim()) throw new desk.DeskError('Type a title and a text.')
+    await guide.saveSection(s.id, { id: str(f, 'id'), title: str(f, 'title'), body: str(f, 'body'), sort: Number(str(f, 'sort')) || 0 })
+  })
+}
+export async function addCalendarAction(f: FormData) {
+  const s = await requireManager()
+  await run('/admin/calendars', 'The calendar is added. Copy our address into the other site.', async () => { await calendar.addCalendar(s.id, { unit: str(f, 'unit'), name: str(f, 'name'), url: str(f, 'url') }) })
+}
+export async function removeCalendarAction(f: FormData) {
+  await requireManager()
+  await run('/admin/calendars', 'The calendar is removed. Its closed dates are open again.', () => calendar.removeCalendar(str(f, 'id')))
+}
+export async function readCalendarsAction() {
+  await requireManager()
+  await run('/admin/calendars', 'We read all calendars.', async () => { for (const c of await calendar.loadCalendars()) if (c.url) await calendar.pull({ id: c.id, url: c.url }) })
 }

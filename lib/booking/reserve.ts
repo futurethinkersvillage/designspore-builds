@@ -1,4 +1,5 @@
 import 'server-only'
+import { note } from '@/lib/track'
 import { randomBytes, randomInt } from 'crypto'
 import { query, transaction } from '@/lib/db'
 import { applyPercent, cents } from '@/lib/engine/money'
@@ -162,6 +163,7 @@ export async function createHold(c: Choice, guest: Guest, returnPath: string): P
     })
     if (!s.url) throw new Error('Stripe returned no payment page')
     await query('UPDATE reservations SET stripe_session_id = $2 WHERE id = $1', [id, s.id])
+    await note('checkout', { reservation: id, cents: due })
     return { token, url: s.url }
   } catch (err) {
     await endUnpaid(id, 'expired')
@@ -216,6 +218,7 @@ export async function settle(s: Session): Promise<void> {
     }
     await q('UPDATE reservations SET needs_review = $2 WHERE id = $1', [id, `Paid ${s.amount_total} cents while ${r.status}. The spot may be taken. Move the guest or refund.`])
   })
+  await note('paid', { reservation: id, cents: s.amount_total })
   await sendConfirmation(id)
 }
 

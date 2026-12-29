@@ -13,6 +13,7 @@ const quickLinks = [
   { href: '/rates',            label: 'Rates' },
   { href: '/about',            label: 'Our Story' },
   { href: '/contact',          label: 'Contact' },
+  { href: '/guide',            label: 'Guest guide' },
   { href: '/member',           label: 'Your account' },
 ]
 
@@ -102,10 +103,11 @@ export default function Footer() {
         </div>
 
         {/* Bottom bar */}
-        <div className="mt-12 pt-8 border-t border-border flex flex-col sm:flex-row justify-between gap-4">
+        <div className="mt-12 pt-8 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <p className="font-body text-xs text-parchment/70">
             © {new Date().getFullYear()} Wells Gray Golf &amp; RV Resort. All rights reserved.
           </p>
+          <Link href="/privacy" className="font-body text-xs text-parchment/70 underline underline-offset-4 inline-flex items-center min-h-[32px]">Privacy</Link>
         </div>
       </div>
     </footer>

@@ -6,6 +6,10 @@ import { needsAttention, ourDay } from '@/lib/admin/desk'
 import { dollars } from '@/lib/booking/reserve'
 import { addDays, isIsoDate, longDate, resortToday } from '@/lib/booking/season'
 import { shortDate } from '@/lib/booking/trip'
+import { newArrivals } from '@/lib/guest/pass'
+import { waiting } from '@/lib/guest/requests'
+import { answerAction, seenAction } from './actions'
+import SubmitButton from './SubmitButton'
 import { Desk, field, one, type Search } from './ui'
 
 interface Row { key: string; href: string; outside: boolean; name: string; phone: string; spot: string; from: string; to: string; dayOnly: boolean; status: string; balance: number }
@@ -17,11 +21,10 @@ export default async function Today({ searchParams: q }: { searchParams: Search 
   const asked = one(q, 'day')
   const day = isIsoDate(asked) ? asked : today
   const left = await usesOwn()
-  const [ours, theirs, attention] = await Promise.all([
-
+  const [ours, theirs, attention, here, requests] = await Promise.all([
     ourDay(day),
     left ? [] : checkfrontDay(day).catch(err => { console.error('[desk] Checkfront day failed:', err instanceof Error ? err.message : err); return null }),
-    needsAttention(),
+    needsAttention(), newArrivals(), waiting(),
   ])
   const rows: Row[] = [
     ...ours.map(r => ({ ...r, key: r.id, href: `/admin/stay/${r.id}`, outside: false, dayOnly: false, status: STATUS[r.status] ?? r.status })),
@@ -49,6 +52,37 @@ export default async function Today({ searchParams: q }: { searchParams: Search 
           <h2 className="font-display text-xl mb-2">Needs your attention</h2>
           <ul className="divide-y divide-bark/15">{attention.map(r => (
             <li key={r.id} className="py-3"><Link href={`/admin/stay/${r.id}`} className="font-semibold underline underline-offset-4">{r.name}, {r.code}</Link><p className="mt-1">{r.attention}</p></li>
+          ))}</ul>
+        </section>
+      )}
+      {here.length > 0 && (
+        <section className="mb-10 rounded-lg border border-bark/15 bg-white p-5">
+          <h2 className="font-display text-xl mb-2">Guests who told us that they are here</h2>
+          <ul className="divide-y divide-bark/15">{here.map(a => (
+            <li key={a.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
+              <p>{a.stayId ? <Link href={`/admin/stay/${a.stayId}`} className="font-semibold underline underline-offset-4">{a.name}</Link> : <strong>{a.name}</strong>}, {a.spot}<span className="block text-sm text-bark/80">{a.code} · {a.at}</span></p>
+              <form action={seenAction}><input type="hidden" name="id" value={a.id} /><SubmitButton quiet>I saw this</SubmitButton></form>
+            </li>
+          ))}</ul>
+        </section>
+      )}
+      {requests.length > 0 && (
+        <section id="requests" className="mb-10 rounded-lg border border-bark/15 bg-white p-5 scroll-mt-6">
+          <h2 className="font-display text-xl mb-2">Requests from guests</h2>
+          <ul className="divide-y divide-bark/15">{requests.map(r => (
+            <li key={r.id} className="py-4 grid gap-4 md:grid-cols-2">
+              <div className="min-w-0">
+                <p className="font-semibold">{r.price ? `${r.qty} x ${r.what}, ${dollars(r.price * r.qty)}` : r.what}{r.wanted && `, ${r.wanted}`}</p>
+                {r.note && <p className="break-words">{r.note}</p>}
+                <p className="text-sm text-bark/80">{r.stayId ? <Link href={`/admin/stay/${r.stayId}`} className="underline underline-offset-4">{r.name}</Link> : r.name}, {r.spot} · {r.code} · {r.at}</p>
+              </div>
+              <form action={answerAction} className="space-y-3">
+                <input type="hidden" name="id" value={r.id} />
+                <label className="block"><span className="block text-sm font-semibold mb-1.5">Answer to the guest (optional)</span><input name="reply" maxLength={500} className={field} /></label>
+                {r.price !== null && r.stayId && <label className="flex items-center gap-3 min-h-[44px]"><input type="checkbox" name="bill" defaultChecked className="w-5 h-5" /> Put it on the bill, plus GST</label>}
+                <div className="flex flex-wrap gap-3"><SubmitButton>Done</SubmitButton><button name="no" value="1" className="btn-outline-dark min-h-[48px]">We cannot do this</button></div>
+              </form>
+            </li>
           ))}</ul>
         </section>
       )}
