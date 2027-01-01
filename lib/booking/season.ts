@@ -1,6 +1,6 @@
-/** The published guest season: May 1 to October 10. */
+/** The published guest season: May 1 to October 31. */
 const OPEN = '05-01'
-const CLOSE = '10-10'
+const CLOSE = '10-31' // the last day that a guest can leave
 
 /** Today at the resort. `toISOString()` alone rolls over at 5 pm Pacific. */
 export function resortToday(): string {

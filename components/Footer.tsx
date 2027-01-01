@@ -97,7 +97,7 @@ export default function Footer() {
               </a>
             </address>
             <p className="font-body text-xs text-parchment/70 mt-6">
-              Open May 1 to October 10
+              Open May 1 to October 31
             </p>
           </div>
         </div>

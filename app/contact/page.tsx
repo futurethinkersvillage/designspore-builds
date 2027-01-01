@@ -26,7 +26,7 @@ export default function ContactPage() {
             <p className="font-body text-stone mt-4 max-w-prose">
               From Highway 5 in Clearwater, drive 35 km up Clearwater Valley Road. It takes about 40 minutes. Phone signal is weak in the valley, so save the map before you leave town.
             </p>
-            <p className="font-body text-stone mt-4">Open May 1 to October 10.</p>
+            <p className="font-body text-stone mt-4">Open May 1 to October 31.</p>
           </div>
           <div className="md:col-span-7">
             <h2 className="heading-h3 mb-6">Send a message</h2>

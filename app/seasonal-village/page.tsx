@@ -52,7 +52,7 @@ const comingSoon = [
 const faqs = [
   {
     q: 'What is the season?',
-    a: 'May 1 – October 10. Seasonal pads are available for the full season or extended periods within it.',
+    a: 'May 1 – October 31. Seasonal pads are available for the full season or extended periods within it.',
   },
   {
     q: 'What can I bring?',

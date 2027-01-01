@@ -17,9 +17,9 @@ test('dates: only real calendar days pass', () => {
   for (const bad of ['2027-02-30', 'garbage', '', '2027-7-1', undefined, null, 20270701]) assert.equal(isIsoDate(bad), false)
 })
 
-test('season: May 1 to October 10, and winter points to the next May', () => {
-  assert.ok(inSeason('2027-05-01') && inSeason('2027-10-09'))
-  assert.ok(!inSeason('2027-04-30') && !inSeason('2027-10-10'))
+test('season: May 1 to October 31, and winter points to the next May', () => {
+  assert.ok(inSeason('2027-05-01') && inSeason('2027-10-30'))
+  assert.ok(!inSeason('2027-04-30') && !inSeason('2027-10-31'))
   assert.equal(firstBookableNight('2026-12-22'), '2027-05-01')
   assert.equal(firstBookableNight('2027-02-01'), '2027-05-01')
   assert.equal(firstBookableNight('2027-07-04'), '2027-07-04')
@@ -78,9 +78,9 @@ test('live rates: the shapes the reservation system really returns', () => {
   assert.equal(parseRate(undefined, false, 1), null)
 })
 
-test('season: a stay must end by October 10 of the same year', () => {
-  assert.ok(stayInSeason('2027-10-08', '2027-10-10'))
-  assert.ok(!stayInSeason('2027-10-08', '2027-10-11'))
+test('season: a stay must end by October 31 of the same year', () => {
+  assert.ok(stayInSeason('2027-10-29', '2027-10-31'))
+  assert.ok(!stayInSeason('2027-10-29', '2027-11-01'))
   assert.ok(!stayInSeason('2027-04-30', '2027-05-02'))
   assert.ok(!stayInSeason('2028-01-10', '2028-01-11'))
 })

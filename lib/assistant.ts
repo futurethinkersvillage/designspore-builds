@@ -35,7 +35,7 @@ export async function facts(): Promise<string> {
   const [guide, products] = await Promise.all([sections(), loadProducts()])
   const price = (item: number) => { const p = products.find(x => x.item === item); return p ? `$${(p.price / 100).toFixed(2)}` : 'ask the office' }
   return [
-    'Season: May 1 to October 10. Address: 6624 Clearwater Valley Road, Clearwater, BC. It is 35 km up Clearwater Valley Road from Clearwater, about 40 minutes by car, and 2 hours north of Kamloops.',
+    'Season: May 1 to October 31. Address: 6624 Clearwater Valley Road, Clearwater, BC. It is 35 km up Clearwater Valley Road from Clearwater, about 40 minutes by car, and 2 hours north of Kamloops.',
     `Phone: ${PHONE}. ${LATE} Cancellation: ${POLICY}`,
     'Prices are for one night and two guests, without 5% GST. Some dates can have another price. Children under 12 stay free. Extra guests from 12 years pay $5 a night, or $15 in the cabins. Dogs on RV and tent sites cost $5 a night, two at most. No pets elsewhere.',
     '\nPlaces to stay:', ...CATEGORIES.map(c => `- ${c.name}: ${c.blurb} ${c.facts.join(', ')}. Up to ${c.maxGuests} guests. ${c.options.map(o => `${o.name} ${price(o.item)}${o.note ? ` (${o.note})` : ''}`).join('; ')}`),

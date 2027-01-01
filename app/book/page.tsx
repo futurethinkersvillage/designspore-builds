@@ -53,7 +53,7 @@ export default async function BookPage({ searchParams }: { searchParams: Query }
         {trip.from && !live && !opens && <div className="mb-8"><CantCheck /></div>}
         {allClosed && (
           <Notice title="We are closed on those dates">
-            Our season is May 1 to October 10. The next night you can book is{' '}
+            Our season is May 1 to October 31. The next night you can book is{' '}
             {longDate(firstBookableNight(resortToday()))}. Change your dates above to see what is free.
           </Notice>
         )}
